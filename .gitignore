@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.DS_Store
+papers/*.pdf
+app/papers/*.pdf
+results/*.json
+pipeline/out/
+logs/*.out
+analysis/output/
+tests/simulated_output/

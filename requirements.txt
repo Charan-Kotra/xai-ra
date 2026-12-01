@@ -1,0 +1,6 @@
+# For your Mac: building the study files, running the app, and the analysis.
+pymupdf>=1.24
+numpy>=1.26
+pandas>=2.0
+scipy>=1.11
+matplotlib>=3.8

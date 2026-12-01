@@ -1,0 +1,48 @@
+{
+  "papers": [
+    {
+      "id": "practice",
+      "file": "practice_schemmer2023.pdf",
+      "title": "Generation Probabilities Are Not Enough: Uncertainty Highlighting in AI Code Completions",
+      "authors": "Vasconcelos et al., 2023",
+      "role": "practice"
+    },
+    {
+      "id": "paper1",
+      "file": "paper1_bucinca2021.pdf",
+      "title": "To Trust or to Think: Cognitive Forcing Functions Can Reduce Overreliance on AI in AI-assisted Decision-making",
+      "authors": "Buçinca et al., 2021",
+      "role": "task"
+    },
+    {
+      "id": "paper2",
+      "file": "paper2_kim2024.pdf",
+      "title": "“I’m Not Sure, But…”: Examining the Impact of Large Language Models’ Uncertainty Expression on User Reliance and Trust",
+      "authors": "Kim et al., 2024",
+      "role": "task"
+    },
+    {
+      "id": "paper3",
+      "file": "paper3_fok2023.pdf",
+      "title": "In Search of Verifiability: Explanations Rarely Enable Complementary Performance in AI-Advised Decision Making",
+      "authors": "Fok and Weld, 2023",
+      "role": "task"
+    }
+  ],
+  "summary": {
+    "claims_per_paper": 8,
+    "seeded_errors_per_paper": 3,
+    "practice_claims": 4,
+    "practice_seeded_errors": 1
+  },
+  "models": {
+    "llm": "Qwen/Qwen2.5-7B-Instruct",
+    "embedder": "BAAI/bge-small-en-v1.5",
+    "nli": "cross-encoder/nli-deberta-v3-base"
+  },
+  "risk": {
+    "weight_support": 0.7,
+    "weight_logprob": 0.3,
+    "evidence_top_k": 3
+  }
+}
