@@ -40,7 +40,7 @@ def read_words(doc: fitz.Document) -> list[dict]:
     """Return every word in reading order, stopping at the reference list."""
     words = []
     for page_index, page in enumerate(doc):
-        for x0, y0, x1, y1, text, block, line, _ in page.get_text("words", sort=True):
+        for x0, y0, x1, y1, text, block, line, _ in page.get_text("words", sort=False):
             if text.strip().lower().strip(":.") in REFERENCE_HEADINGS and len(words) > 200:
                 return words
             words.append({

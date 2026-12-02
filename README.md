@@ -27,10 +27,10 @@ geometric mean of the claim's token probabilities when an open LLM re-reads it a
 
 - **RQ1** Does XAI-RA help people catch wrong claims without rejecting correct ones (appropriate reliance)?
 - **RQ2** Does it make verification faster?
-- **RQ3** What does it do to workload and usability?
+- **RQ3** Do people spend their checks on the claims that are actually wrong, and what does trusting the triage cost?
 
-Compared with sentence citations (A): **H1** C has higher sensitivity d′; **H2** C has lower time per claim;
-**H3** C's NASA-TLX workload is no higher and its SUS score is no lower.
+Compared with sentence citations (A): **H1** C has higher sensitivity d′; **H2** C has lower time per claim, as the
+KLM predicts; **H3** in C, a larger share of checks lands on wrong claims, with few wrong claims accepted unflagged.
 
 ## Study design
 
@@ -39,8 +39,11 @@ Compared with sentence citations (A): **H1** C has higher sensitivity d′; **H2
 - **Task:** mark 8 AI-written claims per paper as Correct or Incorrect. 3 claims per paper are **seeded errors** (ground truth)
 - **Controls:** one practice round; a different paper in each condition so knowledge doesn't carry over; claim order
   randomized per participant; every condition points to the *same* evidence sentence, so only the presentation differs
-- **Dependent variables:** hit rate, false-alarm rate and d′ (signal detection theory); time per claim; evidence opens;
-  raw NASA-TLX; SUS; trust items; preference ranking; open-ended answers
+- **Dependent variables, all from interaction logs:** hit rate, false-alarm rate and d′ (signal detection theory);
+  seconds per claim (together: the speed–accuracy trade-off); check allocation (share of evidence opens on wrong claims);
+  cost of triage (wrong claims accepted while labeled "Likely supported"); PDF scrolls and find uses per claim;
+  observed time vs. the KLM prediction. Plus three short trust items, each participant's own account of how they chose
+  what to check, and a preference ranking
 
 ## How CSE 518 concepts shape the design
 
@@ -51,7 +54,7 @@ Compared with sentence citations (A): **H1** C has higher sensitivity d′; **H2
 | Gestalt laws | **Similarity:** one color per risk category. **Common region:** each claim's text, label and buttons share one card. **Figure-ground:** the blue outline lifts the evidence off the page. |
 | Interface design principles (Norman) | **Gulf of evaluation:** the core problem. **Signifiers:** "Show in paper" and the risk labels. **Feedback:** the jump-and-outline and the "x of 8 decided" counter. **Mapping:** slider right = more skeptical = more flags. **Constraints:** "Finish task" stays disabled until every claim is decided. |
 | Evaluation (experiment design) | IV/DVs, within-subjects design, Latin-square counterbalancing, practice round, controlled confounds, pilot study |
-| Usability testing and heuristic evaluation | SUS and NASA-TLX after each condition; a heuristic evaluation with Nielsen's heuristics before the study (`study/PROTOCOL.md`) |
+| Usability testing and heuristic evaluation | Behavioral measures from logs instead of generic questionnaires; a heuristic evaluation with Nielsen's heuristics before the study (`study/PROTOCOL.md`) |
 
 ## Project layout
 
@@ -150,7 +153,7 @@ source .venv/bin/activate
 python analysis/klm.py --json analysis/output/klm.json
 python analysis/analyze.py
 ```
-This writes `analysis/output/summary.md`, `qualitative.md`, `per_block.csv` and `fig_main.png`.
+This writes `analysis/output/summary.md`, `qualitative.md`, `per_block.csv`, `fig_main.png` and `fig_speed_accuracy.png`.
 
 ## Data and privacy
 
@@ -169,4 +172,4 @@ Results files hold no names, only a participant number. `results/` and the paper
 - Fok and Weld (2023). In Search of Verifiability: Explanations Rarely Enable Complementary Performance in AI-Advised Decision Making. arXiv:2305.07722.
 - Schemmer et al. (2023). Appropriate Reliance on AI Advice: Conceptualization and the Effect of Explanations. IUI '23.
 - Magesh et al. (2025). Hallucination-Free? Assessing the Reliability of Leading AI Legal Research Tools. Journal of Empirical Legal Studies.
-- Hart and Staveland (1988). Development of NASA-TLX. Brooke (1996). SUS: A quick and dirty usability scale.
+- Fitts (1954) and Card, English and Burr (1978), for the speed–accuracy framing of performance.

@@ -12,30 +12,10 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = "./vendor/pdf.worker.min.mjs";
 const LATIN_SQUARE = [["A", "B", "C"], ["B", "C", "A"], ["C", "A", "B"]];
 const DEFAULT_SKEPTICISM = 50;
 
-const TLX = [
-  ["mental", "Mental demand", "How mentally demanding was the task?", "Very low", "Very high"],
-  ["physical", "Physical demand", "How physically demanding was the task?", "Very low", "Very high"],
-  ["temporal", "Temporal demand", "How hurried or rushed was the pace of the task?", "Very low", "Very high"],
-  ["performance", "Performance", "How successful were you in accomplishing what you were asked to do?", "Perfect", "Failure"],
-  ["effort", "Effort", "How hard did you have to work to accomplish your level of performance?", "Very low", "Very high"],
-  ["frustration", "Frustration", "How insecure, discouraged, irritated, stressed, and annoyed were you?", "Very low", "Very high"],
-];
 const TRUST = [
   ["trust_summary", "I trusted the AI-written claims."],
   ["knew_what_to_check", "I could tell which claims I needed to check."],
   ["confident_decisions", "I am confident in my correct/incorrect decisions."],
-];
-const SUS = [
-  "I think that I would like to use this system frequently.",
-  "I found the system unnecessarily complex.",
-  "I thought the system was easy to use.",
-  "I think that I would need the support of a technical person to be able to use this system.",
-  "I found the various functions in this system were well integrated.",
-  "I thought there was too much inconsistency in this system.",
-  "I would imagine that most people would learn to use this system very quickly.",
-  "I found the system very cumbersome to use.",
-  "I felt very confident using the system.",
-  "I needed to learn a lot of things before I could get going with this system.",
 ];
 const CONDITION_HELP = {
   A: ["Each claim has a <b>Source</b> button. Click it to see the quoted sentence the claim is based on.",
@@ -396,6 +376,10 @@ function renderTask(step) {
     log("finish");
     next();
   };
+  const onKey = (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f") log("find_shortcut"); };
+  document.addEventListener("keydown", onKey);
+  const finishBtn = document.getElementById("finish");
+  finishBtn.addEventListener("click", () => document.removeEventListener("keydown", onKey));
   log("start");
   drawClaims();
 }
@@ -411,29 +395,18 @@ function renderQuestionnaire(step) {
     <form class="page" id="qform">
       <h1>About Interface ${step.number}</h1>
       <p class="note">Answer about the task you just finished.</p>
-      <h2>Workload (NASA-TLX)</h2>
-      ${TLX.map(([k, title, q, l, r]) => `
-        <div class="q"><div class="q-text">${title}</div><div class="q-help">${q}</div>
-          <div class="scale-row"><span>${l}</span><input type="range" name="tlx_${k}" min="0" max="100" step="5" value="50"><span>${r}</span></div>
-          <label class="note" style="font-weight:400"><input type="checkbox" name="touched_${k}" required> I have set this slider</label>
-        </div>`).join("")}
-      <h2>Trust</h2>
       ${TRUST.map(([k, q]) => `<div class="q"><div class="q-text">${q}</div>${likert(k, 7, "Strongly disagree", "Strongly agree")}</div>`).join("")}
-      <h2>Usability (SUS)</h2>
-      ${SUS.map((q, i) => `<div class="q"><div class="q-text">${i + 1}. ${q}</div>${likert(`sus${i + 1}`, 5, "Strongly disagree", "Strongly agree")}</div>`).join("")}
+      <div class="q"><label class="q-text" for="strategy">How did you decide which claims to check in the paper?</label>
+        <textarea id="strategy" name="strategy" rows="3" required></textarea></div>
       <button class="primary" type="submit">Continue</button>
     </form>`;
   const form = document.getElementById("qform");
-  form.querySelectorAll('input[type=range]').forEach((r) => r.addEventListener("input", () => {
-    form.querySelector(`[name=touched_${r.name.slice(4)}]`).checked = true;
-  }));
   form.onsubmit = (e) => {
     e.preventDefault();
     const f = new FormData(form);
     block.questionnaire = {
-      tlx: Object.fromEntries(TLX.map(([k]) => [k, +f.get(`tlx_${k}`)])),
       trust: Object.fromEntries(TRUST.map(([k]) => [k, +f.get(k)])),
-      sus: SUS.map((_, i) => +f.get(`sus${i + 1}`)),
+      strategy: f.get("strategy"),
     };
     next();
   };

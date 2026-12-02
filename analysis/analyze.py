@@ -13,9 +13,11 @@ Dependent variables
     false alarm   a correct claim marked Incorrect (under-reliance)
     d'            sensitivity, z(hit rate) - z(false-alarm rate), log-linear corrected
   Efficiency      task time, seconds per claim, evidence opens per claim
-  Workload        raw NASA-TLX (mean of the 6 subscales, 0-100)
-  Usability       SUS score (0-100)
-  Trust           three 7-point items
+  Check allocation  share of evidence opens spent on claims that are actually wrong
+  Cost of triage    wrong claims accepted while they were labeled "Likely supported" (condition C)
+  Effort (logs)     PDF scroll events and find (Cmd/Ctrl+F) uses per claim
+  Model vs. data    observed seconds per claim vs. the KLM prediction
+  Trust             three 7-point items, plus each participant's own account of how they chose what to check
 
 Tests: Friedman test across A, B, C (non-parametric, repeated measures, suits small N),
 Kendall's W as effect size, then pairwise Wilcoxon signed-rank tests with Holm correction.
@@ -43,16 +45,14 @@ DVS = [
     ("false_alarm_rate", "Correct claims rejected (false-alarm rate)", "lower is better"),
     ("accuracy", "Decision accuracy", "higher is better"),
     ("sec_per_claim", "Seconds per claim", "lower is better"),
+    ("errors_per_min", "Errors caught per minute", "higher is better"),
+    ("check_precision", "Check allocation: share of checks on wrong claims", "higher is better"),
     ("opens_per_claim", "Evidence opens per claim", "descriptive"),
-    ("tlx_raw", "NASA-TLX raw workload (0-100)", "lower is better"),
-    ("sus", "SUS usability (0-100)", "higher is better"),
+    ("scrolls_per_claim", "PDF scroll events per claim", "lower is better"),
+    ("finds_per_claim", "Find (Cmd/Ctrl+F) uses per claim", "lower is better"),
     ("trust_summary", "Trust in AI claims (1-7)", "calibrated is better"),
     ("knew_what_to_check", "Knew what to check (1-7)", "higher is better"),
 ]
-
-
-def sus_score(items):
-    return 2.5 * sum((v - 1) if i % 2 == 0 else (5 - v) for i, v in enumerate(items))
 
 
 def d_prime(hits, n_signal, fas, n_noise):
@@ -80,6 +80,10 @@ def score_block(block, labels, risks, position):
         "accuracy": (hits + len(oks) - fas) / n, "d_prime": dp, "criterion": crit,
         "task_time_s": block["durationMs"] / 1000, "sec_per_claim": block["durationMs"] / 1000 / n,
         "opens_per_claim": len(opens) / n, "share_claims_checked": len(checked) / n,
+        "errors_per_min": hits / (block["durationMs"] / 60000),
+        "check_precision": (sum(labels[e["claim"]] == "error" for e in opens) / len(opens)) if opens else np.nan,
+        "scrolls_per_claim": sum(e["type"] == "scroll" for e in block["events"]) / n,
+        "finds_per_claim": sum(e["type"] == "find_shortcut" for e in block["events"]) / n,
         "share_errors_checked": len(checked & set(errs)) / len(errs) if errs else np.nan,
         "decision_changes": sum(d.get("changes", 0) for d in decisions.values()),
     }
@@ -94,11 +98,7 @@ def score_block(block, labels, risks, position):
         row["unflagged_errors"] = len(unflagged_errors)
     q = block.get("questionnaire") or {}
     if q:
-        row["tlx_raw"] = float(np.mean(list(q["tlx"].values())))
-        for k, v in q["tlx"].items():
-            row[f"tlx_{k}"] = v
-        row["sus"] = sus_score(q["sus"])
-        row.update(q["trust"])
+        row.update(q.get("trust", {}))
     return row
 
 
@@ -163,7 +163,7 @@ def main():
     files = sorted(Path(args.results).glob("P*_results.json"))
     if not files:
         raise SystemExit(f"No P*_results.json files in {args.results}/")
-    rows, qual = [], []
+    rows, qual, strategies = [], [], []
     for f in files:
         s = json.loads(f.read_text())
         task_blocks = [b for b in s["blocks"] if not b["practice"] and b.get("endedAt")]
@@ -172,6 +172,9 @@ def main():
                          **score_block(b, labels, risks, pos)})
         if s.get("final"):
             qual.append((s["participant"], "".join(s["order"]), s["final"]))
+        for b in task_blocks:
+            if (b.get("questionnaire") or {}).get("strategy"):
+                strategies.append((s["participant"], b["condition"], b["questionnaire"]["strategy"]))
     df = pd.DataFrame(rows)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -255,6 +258,9 @@ def main():
             if fin.get(key):
                 q_lines.append(f"- P{p} (order {order}): {fin[key]}")
         q_lines.append("")
+    q_lines.append("## How did you decide which claims to check? (after each condition)\n")
+    for p, cond, text in sorted(strategies, key=lambda x: (x[1], x[0])):
+        q_lines.append(f"- P{p}, condition {cond}: {text}")
     (out / "qualitative.md").write_text("\n".join(q_lines))
 
     make_figures(df, out)
@@ -268,7 +274,7 @@ def make_figures(df, out):
 
     colors = {"A": "#8a94a6", "B": "#2a5db0", "C": "#c8590f"}
     panels = [("d_prime", "Sensitivity d'"), ("sec_per_claim", "Seconds per claim"),
-              ("tlx_raw", "NASA-TLX workload"), ("sus", "SUS usability")]
+              ("check_precision", "Share of checks on wrong claims"), ("errors_per_min", "Errors caught per minute")]
     panels = [p for p in panels if p[0] in df]
     fig, axes = plt.subplots(1, len(panels), figsize=(4 * len(panels), 3.6))
     for ax, (dv, title) in zip(np.atleast_1d(axes), panels):
@@ -288,6 +294,22 @@ def make_figures(df, out):
                  fontsize=9, y=0.02)
     fig.tight_layout(rect=(0, 0.05, 1, 1))
     fig.savefig(out / "fig_main.png", dpi=200)
+    plt.close(fig)
+
+    # Speed-accuracy trade-off: one point per participant x condition, condition means as large markers
+    fig, ax = plt.subplots(figsize=(5.5, 4.2))
+    for c in CONDITIONS:
+        d = df[df["condition"] == c]
+        ax.scatter(d["sec_per_claim"], d["d_prime"], color=colors[c], alpha=0.45, s=28)
+        ax.scatter(d["sec_per_claim"].mean(), d["d_prime"].mean(), color=colors[c], s=170, edgecolor="#14213d",
+                   label=CONDITION_NAMES[c], zorder=3)
+    ax.set_xlabel("Seconds per claim (faster \u2190)")
+    ax.set_ylabel("Sensitivity d\u2032 (more accurate \u2191)")
+    ax.set_title("Speed\u2013accuracy trade-off", fontsize=11)
+    ax.legend(fontsize=8, frameon=False)
+    ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(out / "fig_speed_accuracy.png", dpi=200)
     plt.close(fig)
 
 

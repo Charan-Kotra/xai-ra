@@ -37,6 +37,7 @@ def main():
                 check = cond != "C" or flagged or rng.random() < 0.4
                 t += rng.randint(8000, 30000) if check else rng.randint(3000, 9000)
                 if check:
+                    events += [{"t": t - 2500, "type": "scroll"}] * rng.randint(0, 4 if cond == "A" else 1)
                     events.append({"t": t - 2000, "type": "evidence_open", "claim": c["id"],
                                    **({"flagged": flagged} if cond == "C" else {})})
                 wrong = c["label"] == "error"
@@ -48,11 +49,9 @@ def main():
                            "startedAt": "", "endedAt": "x", "durationMs": t,
                            "claimOrder": [c["id"] for c in paper["claims"]], "decisions": decisions,
                            "events": events, "skepticismEnd": 50 if cond == "C" else None,
-                           "questionnaire": {"tlx": {k: rng.randint(20, 70) for k in
-                                                     ["mental", "physical", "temporal", "performance", "effort", "frustration"]},
-                                             "trust": {"trust_summary": rng.randint(3, 6), "knew_what_to_check": rng.randint(3, 7),
+                           "questionnaire": {"trust": {"trust_summary": rng.randint(3, 6), "knew_what_to_check": rng.randint(3, 7),
                                                        "confident_decisions": rng.randint(3, 6)},
-                                             "sus": [rng.randint(1, 5) for _ in range(10)]}})
+                                             "strategy": "simulated"}})
         ranks = rng.sample([1, 2, 3], 3)
         session = {"participant": pid, "order": order, "blocks": blocks,
                    "final": {"ranking": dict(zip(order, ranks)), "why": "simulated", "how": "simulated", "other": ""}}
