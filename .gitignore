@@ -8,3 +8,10 @@ pipeline/out/
 logs/*.out
 analysis/output/
 tests/simulated_output/
+app/data/materials.json
+report/*.aux
+report/*.log
+report/*.bbl
+report/*.blg
+report/*.out
+tests/simulated_results/

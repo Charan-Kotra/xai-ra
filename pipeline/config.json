@@ -2,7 +2,7 @@
   "papers": [
     {
       "id": "practice",
-      "file": "practice_schemmer2023.pdf",
+      "file": "practice_vasconcelos2023.pdf",
       "title": "Generation Probabilities Are Not Enough: Uncertainty Highlighting in AI Code Completions",
       "authors": "Vasconcelos et al., 2023",
       "role": "practice"

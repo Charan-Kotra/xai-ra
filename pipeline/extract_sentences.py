@@ -16,8 +16,27 @@ from pathlib import Path
 import pymupdf as fitz
 
 ABBREVIATIONS = {
-    "e.g.", "i.e.", "et", "al.", "fig.", "figs.", "eq.", "eqs.", "vs.", "cf.", "etc.",
-    "sec.", "no.", "dr.", "mr.", "ms.", "approx.", "resp.", "pp.", "vol.", "tab.",
+    "e.g.",
+    "i.e.",
+    "et",
+    "al.",
+    "fig.",
+    "figs.",
+    "eq.",
+    "eqs.",
+    "vs.",
+    "cf.",
+    "etc.",
+    "sec.",
+    "no.",
+    "dr.",
+    "mr.",
+    "ms.",
+    "approx.",
+    "resp.",
+    "pp.",
+    "vol.",
+    "tab.",
 }
 SENTENCE_END = re.compile(r"[.!?][\"'”’)]*$")
 REFERENCE_HEADINGS = {"references", "bibliography", "acknowledgments", "acknowledgements"}
@@ -43,10 +62,15 @@ def read_words(doc: fitz.Document) -> list[dict]:
         for x0, y0, x1, y1, text, block, line, _ in page.get_text("words", sort=False):
             if text.strip().lower().strip(":.") in REFERENCE_HEADINGS and len(words) > 200:
                 return words
-            words.append({
-                "text": text, "page": page_index, "block": block, "line": line,
-                "rect": [x0, y0, x1, y1],
-            })
+            words.append(
+                {
+                    "text": text,
+                    "page": page_index,
+                    "block": block,
+                    "line": line,
+                    "rect": [x0, y0, x1, y1],
+                }
+            )
     return words
 
 
@@ -55,9 +79,13 @@ def join_hyphenated(words: list[dict]) -> list[dict]:
     merged = []
     for word in words:
         prev = merged[-1] if merged else None
-        if (prev and prev["text"].endswith("-") and len(prev["text"]) > 2
-                and (prev["line"], prev["block"]) != (word["line"], word["block"])
-                and word["text"][:1].islower()):
+        if (
+            prev
+            and prev["text"].endswith("-")
+            and len(prev["text"]) > 2
+            and (prev["line"], prev["block"]) != (word["line"], word["block"])
+            and word["text"][:1].islower()
+        ):
             prev["text"] = prev["text"][:-1] + word["text"]
             prev.setdefault("extra_rects", []).append((word["page"], word["block"], word["line"], word["rect"]))
             continue
@@ -99,12 +127,14 @@ def extract(pdf_path: Path) -> dict:
             text = " ".join(w["text"] for w in current)
             if len(current) >= MIN_WORDS:
                 boxes = line_boxes(current)
-                sentences.append({
-                    "id": f"s{len(sentences)}",
-                    "text": text,
-                    "page": boxes[0]["page"],
-                    "boxes": boxes,
-                })
+                sentences.append(
+                    {
+                        "id": f"s{len(sentences)}",
+                        "text": text,
+                        "page": boxes[0]["page"],
+                        "boxes": boxes,
+                    }
+                )
             current = []
     return {"file": pdf_path.name, "pages": pages, "sentences": sentences}
 

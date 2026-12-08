@@ -56,12 +56,12 @@ DVS = [
 
 
 def d_prime(hits, n_signal, fas, n_noise):
-    hr = (hits + 0.5) / (n_signal + 1)      # log-linear correction (Hautus, 1995)
+    hr = (hits + 0.5) / (n_signal + 1)  # log-linear correction (Hautus, 1995)
     far = (fas + 0.5) / (n_noise + 1)
     return stats.norm.ppf(hr) - stats.norm.ppf(far), -(stats.norm.ppf(hr) + stats.norm.ppf(far)) / 2
 
 
-def score_block(block, labels, risks, position):
+def score_block(block, labels, position):
     decisions = block["decisions"]
     errs = [c for c in block["claimOrder"] if labels[c] == "error"]
     oks = [c for c in block["claimOrder"] if labels[c] == "correct"]
@@ -72,14 +72,24 @@ def score_block(block, labels, risks, position):
     opens = [e for e in block["events"] if e["type"] == "evidence_open"]
     checked = {e["claim"] for e in opens}
     row = {
-        "condition": block["condition"], "paper": block["paper"], "position": position,
-        "n_claims": n, "n_errors": len(errs),
-        "hits": hits, "misses": len(errs) - hits, "false_alarms": fas, "correct_rejections": len(oks) - fas,
+        "condition": block["condition"],
+        "paper": block["paper"],
+        "position": position,
+        "n_claims": n,
+        "n_errors": len(errs),
+        "hits": hits,
+        "misses": len(errs) - hits,
+        "false_alarms": fas,
+        "correct_rejections": len(oks) - fas,
         "hit_rate": hits / len(errs) if errs else np.nan,
         "false_alarm_rate": fas / len(oks) if oks else np.nan,
-        "accuracy": (hits + len(oks) - fas) / n, "d_prime": dp, "criterion": crit,
-        "task_time_s": block["durationMs"] / 1000, "sec_per_claim": block["durationMs"] / 1000 / n,
-        "opens_per_claim": len(opens) / n, "share_claims_checked": len(checked) / n,
+        "accuracy": (hits + len(oks) - fas) / n,
+        "d_prime": dp,
+        "criterion": crit,
+        "task_time_s": block["durationMs"] / 1000,
+        "sec_per_claim": block["durationMs"] / 1000 / n,
+        "opens_per_claim": len(opens) / n,
+        "share_claims_checked": len(checked) / n,
         "errors_per_min": hits / (block["durationMs"] / 60000),
         "check_precision": (sum(labels[e["claim"]] == "error" for e in opens) / len(opens)) if opens else np.nan,
         "scrolls_per_claim": sum(e["type"] == "scroll" for e in block["events"]) / n,
@@ -124,7 +134,9 @@ def test_dv(df, dv):
     for a, b in combinations(wide.columns, 2):
         diff = wide[a] - wide[b]
         if (diff == 0).all():
-            pairs.append((a, b, np.nan)); ps.append(1.0); continue
+            pairs.append((a, b, np.nan))
+            ps.append(1.0)
+            continue
         pairs.append((a, b, stats.wilcoxon(wide[a], wide[b]).statistic))
         ps.append(stats.wilcoxon(wide[a], wide[b]).pvalue)
     result["pairwise"] = [(a, b, w, p_adj) for (a, b, w), p_adj in zip(pairs, holm(np.array(ps)))]
@@ -158,7 +170,6 @@ def main():
 
     materials = json.loads(Path(args.materials).read_text())
     labels = {c["id"]: c["label"] for p in materials["papers"] for c in p["claims"]}
-    risks = {c["id"]: c["risk"] for p in materials["papers"] for c in p["claims"]}
 
     files = sorted(Path(args.results).glob("P*_results.json"))
     if not files:
@@ -168,8 +179,9 @@ def main():
         s = json.loads(f.read_text())
         task_blocks = [b for b in s["blocks"] if not b["practice"] and b.get("endedAt")]
         for pos, b in enumerate(task_blocks, start=1):
-            rows.append({"participant": s["participant"], "order": "".join(s["order"]),
-                         **score_block(b, labels, risks, pos)})
+            rows.append(
+                {"participant": s["participant"], "order": "".join(s["order"]), **score_block(b, labels, pos)}
+            )
         if s.get("final"):
             qual.append((s["participant"], "".join(s["order"]), s["final"]))
         for b in task_blocks:
@@ -181,8 +193,12 @@ def main():
     df.to_csv(out / "per_block.csv", index=False)
 
     n = df["participant"].nunique()
-    lines = [f"# XAI-RA study results\n", f"Participants: **{n}** (orders: "
-             + ", ".join(f"{o} x{c}" for o, c in df.groupby("order")["participant"].nunique().items()) + ")\n"]
+    lines = [
+        "# XAI-RA study results\n",
+        f"Participants: **{n}** (orders: "
+        + ", ".join(f"{o} x{c}" for o, c in df.groupby("order")["participant"].nunique().items())
+        + ")\n",
+    ]
     simulated = any("simulated" in str(f) for f in files)
     if simulated:
         lines.append("> **SIMULATED DATA. For checking the analysis only. Do not report these numbers.**\n")
@@ -199,7 +215,9 @@ def main():
         t = test_dv(df, dv)
         tests[dv] = t
         fr = f"χ²={t['chi2']:.2f}, p={t['p']:.3f}" if "p" in t else "n/a"
-        lines.append(f"| {label} ({direction}) | " + " | ".join(cells) + f" | {fr} | {fmt(t.get('kendall_w', np.nan))} |")
+        lines.append(
+            f"| {label} ({direction}) | " + " | ".join(cells) + f" | {fr} | {fmt(t.get('kendall_w', np.nan))} |"
+        )
 
     lines.append("\n## Pairwise comparisons (Wilcoxon signed-rank, Holm-corrected)\n")
     for dv, label, _ in DVS:
@@ -209,7 +227,9 @@ def main():
             lines.append(f"- **{label}**: {pairs}")
 
     lines.append("\n## Order (learning) effects\n")
-    lines.append("Mean by task position, pooled over conditions. A strong trend suggests practice or fatigue effects.\n")
+    lines.append(
+        "Mean by task position, pooled over conditions. A strong trend suggests practice or fatigue effects.\n"
+    )
     for dv in ["d_prime", "sec_per_claim"]:
         by_pos = df.groupby("position")[dv].mean()
         lines.append(f"- {dv}: " + ", ".join(f"task {int(p)} = {v:.2f}" for p, v in by_pos.items()))
@@ -218,16 +238,23 @@ def main():
         c = df[df["condition"] == "C"]
         lines.append("\n## Condition C: how people used the risk map\n")
         lines.append(f"- Share of evidence opens on flagged claims: {fmt(c['share_opens_on_flagged'].mean())}")
-        lines.append(f"- Slider moves per task: {fmt(c['slider_moves'].mean())}; final skepticism: {fmt(c['skepticism_end'].mean(), 0)}")
-        lines.append(f"- Errors that were NOT flagged when decided: {int(c['unflagged_errors'].sum())}; "
-                     f"of those, accepted as correct: {int(c['unflagged_errors_missed'].sum())} "
-                     "(cost of trusting the triage)")
+        lines.append(
+            f"- Slider moves per task: {fmt(c['slider_moves'].mean())}; "
+            f"final skepticism: {fmt(c['skepticism_end'].mean(), 0)}"
+        )
+        lines.append(
+            f"- Errors that were NOT flagged when decided: {int(c['unflagged_errors'].sum())}; "
+            f"of those, accepted as correct: {int(c['unflagged_errors_missed'].sum())} "
+            "(cost of trusting the triage)"
+        )
 
     auc = risk_auc(materials)
     if auc:
         lines.append("\n## Risk signal quality (system-level)\n")
-        lines.append("ROC AUC of the automatic risk score for separating seeded errors from correct claims "
-                     "(0.5 = chance, 1.0 = perfect): " + ", ".join(f"{k} = {v:.2f}" for k, v in auc.items()))
+        lines.append(
+            "ROC AUC of the automatic risk score for separating seeded errors from correct claims "
+            "(0.5 = chance, 1.0 = perfect): " + ", ".join(f"{k} = {v:.2f}" for k, v in auc.items())
+        )
 
     if Path(args.klm).exists():
         klm = json.loads(Path(args.klm).read_text())["per_claim_s"]
@@ -235,9 +262,15 @@ def main():
         lines.append("| Condition | KLM prediction | Observed mean |")
         lines.append("|---|---|---|")
         obs = df.groupby("condition")["sec_per_claim"].mean()
-        lines.append(f"| A | {klm['A1 quote only']:.1f} (quote only) to {klm['A2 quote + find in PDF']:.1f} (find in PDF) | {fmt(obs.get('A'), 1)} |")
+        lines.append(
+            f"| A | {klm['A1 quote only']:.1f} (quote only) to {klm['A2 quote + find in PDF']:.1f} (find in PDF) "
+            f"| {fmt(obs.get('A'), 1)} |"
+        )
         lines.append(f"| B | {klm['B PDF provenance']:.1f} | {fmt(obs.get('B'), 1)} |")
-        lines.append(f"| C | {klm['C skipped claim']:.1f} (skip) to {klm['C checked claim']:.1f} (check) | {fmt(obs.get('C'), 1)} |")
+        lines.append(
+            f"| C | {klm['C skipped claim']:.1f} (skip) to {klm['C checked claim']:.1f} (check) "
+            f"| {fmt(obs.get('C'), 1)} |"
+        )
 
     rank_rows = [{"participant": p, **{f"rank_{k}": v for k, v in fin["ranking"].items()}} for p, _, fin in qual]
     if rank_rows:
@@ -246,13 +279,19 @@ def main():
         for c in CONDITIONS:
             col = f"rank_{c}"
             if col in ranks:
-                lines.append(f"- {CONDITION_NAMES[c]}: mean rank {ranks[col].mean():.2f}, ranked first by {(ranks[col] == 1).sum()}")
+                lines.append(
+                    f"- {CONDITION_NAMES[c]}: mean rank {ranks[col].mean():.2f}, "
+                    f"ranked first by {(ranks[col] == 1).sum()}"
+                )
 
     (out / "summary.md").write_text("\n".join(lines) + "\n")
 
     q_lines = ["# Open-ended answers\n"]
-    for key, title in [("why", "Why did you rank the interfaces this way?"),
-                       ("how", "How did you decide which claims to check?"), ("other", "Anything else?")]:
+    for key, title in [
+        ("why", "Why did you rank the interfaces this way?"),
+        ("how", "How did you decide which claims to check?"),
+        ("other", "Anything else?"),
+    ]:
         q_lines.append(f"## {title}\n")
         for p, order, fin in qual:
             if fin.get(key):
@@ -269,12 +308,17 @@ def main():
 
 def make_figures(df, out):
     import matplotlib
+
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
     colors = {"A": "#8a94a6", "B": "#2a5db0", "C": "#c8590f"}
-    panels = [("d_prime", "Sensitivity d'"), ("sec_per_claim", "Seconds per claim"),
-              ("check_precision", "Share of checks on wrong claims"), ("errors_per_min", "Errors caught per minute")]
+    panels = [
+        ("d_prime", "Sensitivity d'"),
+        ("sec_per_claim", "Seconds per claim"),
+        ("check_precision", "Share of checks on wrong claims"),
+        ("errors_per_min", "Errors caught per minute"),
+    ]
     panels = [p for p in panels if p[0] in df]
     fig, axes = plt.subplots(1, len(panels), figsize=(4 * len(panels), 3.6))
     for ax, (dv, title) in zip(np.atleast_1d(axes), panels):
@@ -282,7 +326,9 @@ def make_figures(df, out):
             vals = df.loc[df["condition"] == c, dv].dropna()
             ax.bar(i, vals.mean(), color=colors[c], alpha=0.85, width=0.6)
             ax.errorbar(i, vals.mean(), yerr=vals.sem() if len(vals) > 1 else 0, color="#14213d", capsize=4)
-            ax.scatter(np.full(len(vals), i) + np.linspace(-0.12, 0.12, len(vals)), vals, s=12, color="#14213d", zorder=3)
+            ax.scatter(
+                np.full(len(vals), i) + np.linspace(-0.12, 0.12, len(vals)), vals, s=12, color="#14213d", zorder=3
+            )
         # connect each participant's three values (within-subjects design)
         wide = df.pivot_table(index="participant", columns="condition", values=dv)
         for _, r in wide.iterrows():
@@ -290,8 +336,11 @@ def make_figures(df, out):
         ax.set_xticks(range(3), CONDITIONS)
         ax.set_title(title, fontsize=11)
         ax.spines[["top", "right"]].set_visible(False)
-    fig.suptitle("A = sentence citations, B = PDF provenance, C = XAI-RA. Bars: mean ± SE; dots: participants",
-                 fontsize=9, y=0.02)
+    fig.suptitle(
+        "A = sentence citations, B = PDF provenance, C = XAI-RA. Bars: mean ± SE; dots: participants",
+        fontsize=9,
+        y=0.02,
+    )
     fig.tight_layout(rect=(0, 0.05, 1, 1))
     fig.savefig(out / "fig_main.png", dpi=200)
     plt.close(fig)
@@ -301,8 +350,15 @@ def make_figures(df, out):
     for c in CONDITIONS:
         d = df[df["condition"] == c]
         ax.scatter(d["sec_per_claim"], d["d_prime"], color=colors[c], alpha=0.45, s=28)
-        ax.scatter(d["sec_per_claim"].mean(), d["d_prime"].mean(), color=colors[c], s=170, edgecolor="#14213d",
-                   label=CONDITION_NAMES[c], zorder=3)
+        ax.scatter(
+            d["sec_per_claim"].mean(),
+            d["d_prime"].mean(),
+            color=colors[c],
+            s=170,
+            edgecolor="#14213d",
+            label=CONDITION_NAMES[c],
+            zorder=3,
+        )
     ax.set_xlabel("Seconds per claim (faster \u2190)")
     ax.set_ylabel("Sensitivity d\u2032 (more accurate \u2191)")
     ax.set_title("Speed\u2013accuracy trade-off", fontsize=11)

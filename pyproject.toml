@@ -1,0 +1,16 @@
+[project]
+name = "xai-ra"
+version = "1.0.0"
+description = "Evidence-aware risk triage and PDF-anchored provenance for verifying LLM-written research summaries"
+requires-python = ">=3.10"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["B905"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["common", "analyze"]

@@ -29,8 +29,10 @@ from pathlib import Path
 from common import load_json, paper_excerpt, save_json
 
 TOKEN = re.compile(r"[a-z0-9]+")
-STOPWORDS = set("a an the of and or to in on for with by from as is are was were be been that this "
-                "these those it its at we our their they than which who whom into can may".split())
+STOPWORDS = set(
+    "a an the of and or to in on for with by from as is are was were be been that this "
+    "these those it its at we our their they than which who whom into can may".split()
+)
 
 
 def tokens(text):
@@ -82,14 +84,14 @@ class HFScorer:
         self.excerpt = excerpt
         device = "cuda" if torch.cuda.is_available() else "cpu"
         self.embedder = SentenceTransformer(models["embedder"], device=device)
-        self.sent_emb = self.embedder.encode([s["text"] for s in sentences],
-                                             normalize_embeddings=True, convert_to_tensor=True)
+        self.sent_emb = self.embedder.encode(
+            [s["text"] for s in sentences], normalize_embeddings=True, convert_to_tensor=True
+        )
         self.nli_model = CrossEncoder(models["nli"], device=device)
         # Label order for cross-encoder/nli-deberta-v3-*: contradiction, entailment, neutral
         self.nli_labels = ["contradiction", "entailment", "neutral"]
         self.tok = AutoTokenizer.from_pretrained(models["llm"])
-        self.llm = AutoModelForCausalLM.from_pretrained(models["llm"], torch_dtype=torch.bfloat16,
-                                                        device_map="auto")
+        self.llm = AutoModelForCausalLM.from_pretrained(models["llm"], torch_dtype=torch.bfloat16, device_map="auto")
         self.llm.eval()
 
     def retrieve(self, claim, k):
@@ -104,8 +106,9 @@ class HFScorer:
     def confidence(self, excerpt, claim):
         """exp(mean log P(token)) of the claim, given the paper excerpt as context."""
         torch = self.torch
-        messages = [{"role": "user", "content":
-                     f"Paper excerpt:\n{excerpt}\n\nState one factual claim from this paper."}]
+        messages = [
+            {"role": "user", "content": f"Paper excerpt:\n{excerpt}\n\nState one factual claim from this paper."}
+        ]
         prompt = self.tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
         prompt_ids = self.tok(prompt, return_tensors="pt", add_special_tokens=False).input_ids
         claim_ids = self.tok(claim, return_tensors="pt", add_special_tokens=False).input_ids
@@ -122,8 +125,7 @@ class HFScorer:
 def score_paper(paper, sentences_doc, claims_doc, backend, cfg):
     sentences = sentences_doc["sentences"]
     excerpt = paper_excerpt(sentences)
-    scorer = (HFScorer(sentences, cfg["models"], excerpt) if backend == "hf"
-              else LexicalScorer(sentences))
+    scorer = HFScorer(sentences, cfg["models"], excerpt) if backend == "hf" else LexicalScorer(sentences)
     k = cfg["risk"]["evidence_top_k"]
 
     scored = []
@@ -133,10 +135,15 @@ def score_paper(paper, sentences_doc, claims_doc, backend, cfg):
             nli = scorer.nli(sentences[idx]["text"], claim["text"])
             candidates.append((nli["entailment"], idx, nli))
         support, best_idx, best_nli = max(candidates, key=lambda c: c[0])
-        scored.append({**claim, "evidence_sentence": sentences[best_idx]["id"],
-                       "support": round(support, 4),
-                       "contradiction": round(best_nli["contradiction"], 4),
-                       "confidence": scorer.confidence(excerpt, claim["text"])})
+        scored.append(
+            {
+                **claim,
+                "evidence_sentence": sentences[best_idx]["id"],
+                "support": round(support, 4),
+                "contradiction": round(best_nli["contradiction"], 4),
+                "confidence": scorer.confidence(excerpt, claim["text"]),
+            }
+        )
 
     # Normalize confidence within the paper so the two signals share a 0-1 range.
     confs = [c["confidence"] for c in scored if c["confidence"] is not None]
@@ -171,12 +178,18 @@ def main():
             continue
         claims_doc = load_json(claim_path)
         if not claims_doc.get("reviewed"):
-            print(f"[warn] {paper['id']}: claims not marked reviewed yet (set \"reviewed\": true after checking)")
+            print(f'[warn] {paper["id"]}: claims not marked reviewed yet (set "reviewed": true after checking)')
         scored = score_paper(paper, load_json(sent_path), claims_doc, args.backend, cfg)
-        save_json(Path(args.out) / f"{paper['id']}.scored.json",
-                  {"paper": paper["id"], "backend": args.backend, "claims": scored})
-        print(f"[ok] {paper['id']}: " + ", ".join(f"{c['id'].split('_')[-1]}={c['risk']:.2f}"
-                                                   f"{'*' if c['label'] == 'error' else ''}" for c in scored))
+        save_json(
+            Path(args.out) / f"{paper['id']}.scored.json",
+            {"paper": paper["id"], "backend": args.backend, "claims": scored},
+        )
+        print(
+            f"[ok] {paper['id']}: "
+            + ", ".join(
+                f"{c['id'].split('_')[-1]}={c['risk']:.2f}{'*' if c['label'] == 'error' else ''}" for c in scored
+            )
+        )
     print("(* = seeded error; a useful risk signal ranks these high)")
 
 

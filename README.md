@@ -11,7 +11,7 @@ many claims get flagged. The repository contains the system, the pipeline that p
 app and the analysis, plus the paper-style report.
 
 - Report: [`report/main.pdf`](report/main.pdf)
-- Demo video: [`docs/demo.mp4`](docs/demo.mp4) · narration script: [`docs/VIDEO_SCRIPT.md`](docs/VIDEO_SCRIPT.md)
+- Demo video: [`docs/demo.mp4`](docs/demo.mp4)
 - Slides: [`docs/slides.pptx`](docs/slides.pptx)
 
 ![XAI-RA interface](report/figures/interface.png)
@@ -62,8 +62,9 @@ xai-ra/
 │   └── report_results.py       writes the report's results sections from real data (or marks them pending)
 ├── report/                 Paper-style report (LaTeX): main.tex, refs.bib, figures/, generated/, build.sh
 ├── study/PROTOCOL.md       Session script, participant numbering, heuristic evaluation sheet
-├── docs/                   Demo video, narration script, slides
-└── tests/simulate_results.py   Simulated sessions for checking the analysis code only
+├── docs/                   Demo video and slides
+├── tests/simulate_results.py   Simulated sessions for checking the analysis code only
+└── pyproject.toml          Project metadata and lint settings (ruff)
 ```
 
 ### The three study interfaces (`app/app.js`)
@@ -158,6 +159,15 @@ bash report/build.sh               # needs LaTeX; or upload report/ to Overleaf
 
 `report_results.py` only writes numbers that come from real files; until participant data exists, the report's study
 section says the results are pending.
+
+## Checking the code
+
+```bash
+pip install ruff
+ruff format --check . && ruff check .                 # style and lint
+python tests/simulate_results.py --n 6                # simulated sessions (never report these)
+python analysis/analyze.py --results tests/simulated_results --out tests/simulated_output
+```
 
 ## Dependencies
 

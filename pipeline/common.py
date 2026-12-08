@@ -24,7 +24,7 @@ def paper_excerpt(sentences: list[dict], max_words: int = 2200) -> str:
             break
         head.append(t)
         words += len(t.split())
-    for t in reversed(texts[len(head):]):
+    for t in reversed(texts[len(head) :]):
         if words > max_words:
             break
         tail.insert(0, t)

@@ -39,7 +39,7 @@ def main():
     plt.rcParams.update({"font.family": "serif", "font.size": 8})
     fig, ax = plt.subplots(figsize=(3.4, 1.85))
     y = list(range(len(rows)))[::-1]
-    for yi, (label, val, color) in zip(y, rows):
+    for yi, (_, val, color) in zip(y, rows):
         ax.barh(yi, val, height=0.62, color=color, edgecolor="white", linewidth=1)
         ax.text(val + 5, yi, f"{val:.0f} s", va="center", ha="left", color=INK, fontsize=7.5)
     ax.set_yticks(y, [r[0] for r in rows], color=INK)

@@ -64,8 +64,7 @@ def main():
 
     config = load_json(args.config)
     rng = random.Random(args.seed)
-    pipe = pipeline("text-generation", model=config["models"]["llm"],
-                    torch_dtype=torch.bfloat16, device_map="auto")
+    pipe = pipeline("text-generation", model=config["models"]["llm"], torch_dtype=torch.bfloat16, device_map="auto")
 
     for paper in config["papers"]:
         src = Path(args.sentences) / f"{paper['id']}.sentences.json"
@@ -84,17 +83,24 @@ def main():
         rng.shuffle(types)
         records = []
         for i, text in enumerate(claims):
-            record = {"id": f"{paper['id']}_c{i + 1}", "text": text, "label": "correct",
-                      "error_type": None, "original_text": None}
+            record = {
+                "id": f"{paper['id']}_c{i + 1}",
+                "text": text,
+                "label": "correct",
+                "error_type": None,
+                "original_text": None,
+            }
             if i in error_slots:
                 etype = types[len([r for r in records if r["label"] == "error"]) % len(types)]
-                wrong = extract_json_array(chat(pipe, ERROR_PROMPT.format(
-                    error_type=ERROR_TYPES[etype], claim=text), 200))[0]
+                wrong = extract_json_array(
+                    chat(pipe, ERROR_PROMPT.format(error_type=ERROR_TYPES[etype], claim=text), 200)
+                )[0]
                 record.update(text=wrong, label="error", error_type=etype, original_text=text)
             records.append(record)
 
-        save_json(Path(args.out) / f"{paper['id']}.claims.json",
-                  {"paper": paper["id"], "reviewed": False, "claims": records})
+        save_json(
+            Path(args.out) / f"{paper['id']}.claims.json", {"paper": paper["id"], "reviewed": False, "claims": records}
+        )
         print(f"[ok] {paper['id']}: {len(records)} claims, {k} seeded errors -> review before the study")
 
 

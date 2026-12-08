@@ -32,17 +32,30 @@ def main():
         claims = []
         for c in scored["claims"]:
             ev = sentences[c["evidence_sentence"]]
-            claims.append({
-                "id": c["id"], "text": c["text"], "label": c["label"], "error_type": c["error_type"],
-                "risk": c["risk"], "support": c["support"],
-                "confidence_normalized": c["confidence_normalized"],
-                "evidence": {"text": ev["text"], "page": ev["page"], "boxes": ev["boxes"]},
-            })
-        bundle["papers"].append({
-            "id": paper["id"], "title": paper["title"], "authors": paper["authors"],
-            "role": paper["role"], "pdf": f"papers/{paper['file']}",
-            "pages": load_json(sent_path)["pages"], "claims": claims, "scoring_backend": scored["backend"],
-        })
+            claims.append(
+                {
+                    "id": c["id"],
+                    "text": c["text"],
+                    "label": c["label"],
+                    "error_type": c["error_type"],
+                    "risk": c["risk"],
+                    "support": c["support"],
+                    "confidence_normalized": c["confidence_normalized"],
+                    "evidence": {"text": ev["text"], "page": ev["page"], "boxes": ev["boxes"]},
+                }
+            )
+        bundle["papers"].append(
+            {
+                "id": paper["id"],
+                "title": paper["title"],
+                "authors": paper["authors"],
+                "role": paper["role"],
+                "pdf": f"papers/{paper['file']}",
+                "pages": load_json(sent_path)["pages"],
+                "claims": claims,
+                "scoring_backend": scored["backend"],
+            }
+        )
         Path(args.app, "papers").mkdir(parents=True, exist_ok=True)
         shutil.copy(Path(args.papers) / paper["file"], Path(args.app, "papers", paper["file"]))
 

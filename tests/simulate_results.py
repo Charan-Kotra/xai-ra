@@ -38,23 +38,53 @@ def main():
                 t += rng.randint(8000, 30000) if check else rng.randint(3000, 9000)
                 if check:
                     events += [{"t": t - 2500, "type": "scroll"}] * rng.randint(0, 4 if cond == "A" else 1)
-                    events.append({"t": t - 2000, "type": "evidence_open", "claim": c["id"],
-                                   **({"flagged": flagged} if cond == "C" else {})})
+                    events.append(
+                        {
+                            "t": t - 2000,
+                            "type": "evidence_open",
+                            "claim": c["id"],
+                            **({"flagged": flagged} if cond == "C" else {}),
+                        }
+                    )
                 wrong = c["label"] == "error"
                 says_incorrect = (rng.random() < catch) if wrong else (rng.random() < 0.1)
-                decisions[c["id"]] = {"decision": "incorrect" if says_incorrect else "correct", "firstAt": t,
-                                      "lastAt": t, "changes": 0,
-                                      **({"flaggedAtDecision": flagged, "skepticismAtDecision": 50} if cond == "C" else {})}
-            blocks.append({"condition": cond, "paper": paper["id"], "practice": False, "number": i + 1,
-                           "startedAt": "", "endedAt": "x", "durationMs": t,
-                           "claimOrder": [c["id"] for c in paper["claims"]], "decisions": decisions,
-                           "events": events, "skepticismEnd": 50 if cond == "C" else None,
-                           "questionnaire": {"trust": {"trust_summary": rng.randint(3, 6), "knew_what_to_check": rng.randint(3, 7),
-                                                       "confident_decisions": rng.randint(3, 6)},
-                                             "strategy": "simulated"}})
+                decisions[c["id"]] = {
+                    "decision": "incorrect" if says_incorrect else "correct",
+                    "firstAt": t,
+                    "lastAt": t,
+                    "changes": 0,
+                    **({"flaggedAtDecision": flagged, "skepticismAtDecision": 50} if cond == "C" else {}),
+                }
+            blocks.append(
+                {
+                    "condition": cond,
+                    "paper": paper["id"],
+                    "practice": False,
+                    "number": i + 1,
+                    "startedAt": "",
+                    "endedAt": "x",
+                    "durationMs": t,
+                    "claimOrder": [c["id"] for c in paper["claims"]],
+                    "decisions": decisions,
+                    "events": events,
+                    "skepticismEnd": 50 if cond == "C" else None,
+                    "questionnaire": {
+                        "trust": {
+                            "trust_summary": rng.randint(3, 6),
+                            "knew_what_to_check": rng.randint(3, 7),
+                            "confident_decisions": rng.randint(3, 6),
+                        },
+                        "strategy": "simulated",
+                    },
+                }
+            )
         ranks = rng.sample([1, 2, 3], 3)
-        session = {"participant": pid, "order": order, "blocks": blocks,
-                   "final": {"ranking": dict(zip(order, ranks)), "why": "simulated", "how": "simulated", "other": ""}}
+        session = {
+            "participant": pid,
+            "order": order,
+            "blocks": blocks,
+            "final": {"ranking": dict(zip(order, ranks)), "why": "simulated", "how": "simulated", "other": ""},
+        }
         (out / f"P{pid:02d}_results.json").write_text(json.dumps(session))
     print(f"wrote {args.n} SIMULATED files to {out}")
 
