@@ -1,0 +1,252 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[margin=0.75in,columnsep=0.3in]{geometry}
+\usepackage{mathptmx}
+\usepackage{amsmath}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx,booktabs,microtype,xcolor,tikz,enumitem}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\setlist{itemsep=1pt,topsep=3pt,leftmargin=*}
+\graphicspath{{./}}
+
+\title{\textbf{XAI-RA: Evidence-Aware Risk Triage and PDF-Anchored Provenance\\for Verifying LLM-Written Research Summaries}}
+\author{Kotra Lakshmi Venkata Siva Charan\\
+Department of Computer Science, Stony Brook University\\
+\texttt{lakshmivenkata.kotra@stonybrook.edu}}
+\date{CSE 518: Foundations of Human-Computer Interaction, Fall 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Large language models (LLMs) summarize research papers in seconds, but the claims they produce can be wrong, and
+checking a claim against the paper is slow: the reader leaves the summary, opens the PDF and searches for the
+passage. Recent work shows that simply exposing sources can lower trust without changing how much people rely on
+the model. We present XAI-RA, a research prototype that aims to change \emph{what} people verify. Each claim carries
+a risk label computed mainly from whether the source text supports it, a ``Show in paper'' action jumps to and
+outlines the exact passage in the original PDF, and a skepticism slider lets the reader set how many claims are
+flagged. We describe the design rationale, grounded in the gulf of evaluation and human information-processing
+limits, and the system's evidence pipeline. A Keystroke-Level Model analysis predicts that checking only flagged
+claims cuts the time of an eight-claim task from 216\,s to 129\,s compared with checking every claim against the PDF,
+which raises the central question of whether that speed costs accuracy.
+\input{generated/abstract_results.tex}
+\end{abstract}
+
+\section{Introduction}
+Researchers increasingly read research through LLM-generated summaries. These summaries are fluent but not
+reliable: even retrieval-augmented commercial legal research tools hallucinated in 17--33\% of
+answers~\cite{magesh2025}. A summary is only useful if its claims can be checked, and checking is expensive. To
+verify a single claim, a reader must hold the claim in mind, leave the summary, open the source, search for the
+relevant passage, read it in context and compare. In Norman's terms~\cite{norman2013}, this is a wide \emph{gulf of
+evaluation}: the distance between perceiving the system's output and judging whether it is correct.
+
+The obvious remedy, showing sources, is not enough. PaperTrail~\cite{papertrail2026} linked claims in scholarly
+Q\&A answers to supporting evidence; participants trusted the LLM less, but their reliance on it barely changed
+(0.75 with the interface versus 0.73 without). Showing provenance changes attitudes; it does not necessarily
+change behaviour. When every claim looks equally worth checking and checking is costly, readers either check
+everything, which defeats the purpose of a summary, or check little.
+
+We ask: \textbf{can an interface change which claims people verify, and make verifying them cheap?} XAI-RA combines
+three mechanisms: (1) \emph{evidence-aware risk triage}, a per-claim label computed mostly from whether the paper
+supports the claim rather than from the model's own confidence; (2) \emph{PDF-anchored provenance}, which opens the
+exact passage in the original document; and (3) a \emph{skepticism slider} that hands the triage threshold to the
+reader. Our contributions are:
+\begin{itemize}
+\item a working prototype and an open evidence pipeline that maps each claim to bounding boxes in the source PDF and
+scores its risk with a natural-language-inference (NLI) model and an LLM;
+\item a design rationale connecting the interface to models of human information processing and to Norman's
+design principles;
+\item a Keystroke-Level Model (KLM) analysis that predicts where the interface saves time and what it risks; and
+\item a within-subjects study design that measures reliance behaviourally, using seeded errors as ground truth,
+rather than through self-report.
+\end{itemize}
+
+\section{Related Work}
+\paragraph{Reliance on AI advice.} Appropriate reliance means following AI advice when it is right and rejecting it
+when it is wrong~\cite{leesee2004,parasuraman1997}. Schemmer et al.~\cite{schemmer2023} operationalize it as the
+relative rates at which people correctly accept or override advice. Bu\c{c}inca et al.~\cite{bucinca2021} showed that
+cognitive forcing functions reduce over-reliance, at the cost of being liked less. Fok and Weld~\cite{fok2023} argue
+that explanations rarely produce complementary human--AI performance unless they let people \emph{verify} the AI's
+answer, which motivates designing for verification directly.
+
+\paragraph{Provenance for LLM output.} PaperTrail~\cite{papertrail2026} is the closest system: it presents
+claim--evidence links for scholarly question answering. It found lower trust without a change in reliance and noted
+that edit-based reliance measures cannot separate passive acceptance from informed delegation. XAI-RA differs by
+prioritizing which claims to check and by measuring reliance on seeded errors with known ground truth.
+
+\paragraph{Communicating uncertainty.} Kim et al.~\cite{kim2024} found that first-person uncertainty expressions
+reduced agreement with incorrect LLM answers and increased accuracy. Vasconcelos et al.~\cite{vasconcelos2023} found
+that highlighting code tokens by generation probability gave no benefit over no highlighting, whereas highlighting
+tokens likely to be edited did. A 2026 preprint~\cite{villavicencio2026} reports that token-level uncertainty display
+increased agreement with the AI. Together these suggest that raw model confidence is a weak signal to show users,
+which is why XAI-RA's risk score is dominated by evidence support.
+
+\section{Design Rationale}
+\paragraph{Narrowing the gulf of evaluation.} Conventional verification requires the reader to keep a claim in
+working memory while searching the PDF. The Model Human Processor~\cite{card1983} characterizes working memory as
+small and fast-decaying, so each search risks losing or distorting the claim. XAI-RA keeps the claim and its evidence
+on screen together and replaces search with a single click.
+
+\paragraph{Directing limited attention.} If readers cannot check everything, the interface should tell them where
+checking pays off. The risk label is a triage signal, not a verdict: it says ``check this'', not ``this is false''.
+
+\paragraph{Keeping the human in control.} Automatic triage can induce complacency~\cite{parasuraman1997}. The
+skepticism slider makes the threshold the reader's decision and makes the cost of trust visible: moving it right
+flags more claims.
+
+\paragraph{Applying design principles.} Following Norman~\cite{norman2013}: \emph{signifiers} (``Show in paper''
+and the risk labels) indicate what can be done; \emph{feedback} (the jump-and-outline and a ``decided'' counter)
+confirms each action; \emph{mapping} is natural (slider right means more skeptical, which means more flags); and a
+\emph{constraint} keeps ``Finish'' disabled until every claim is decided. Gestalt similarity (one color per risk
+category) and common region (each claim's text, label and actions share one card) let readers scan the list. We
+used Nielsen's heuristics~\cite{nielsen1994} as a checklist when refining the interface.
+
+\section{The XAI-RA System}
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=black!60, rounded corners=2pt, align=center, font=\small, text width=2.75cm, minimum height=1.0cm, inner sep=3pt, fill=black!3},
+  hl/.style={box, fill=orange!12, draw=orange!70!black},
+  arr/.style={-{Stealth[length=2mm]}, thick, black!60}]
+\node[box] (pdf) {Paper PDF};
+\node[box, right=0.45cm of pdf] (sent) {Sentence extraction\\(PyMuPDF line boxes)};
+\node[box, right=0.45cm of sent] (claims) {Claims with\\seeded errors};
+\node[box, right=0.45cm of claims] (ret) {Evidence retrieval\\(bge-small, top-3)};
+\node[box, right=0.45cm of ret] (nli) {Source support $s$\\(NLI, DeBERTa-v3)};
+\node[box, below=0.6cm of nli] (llm) {Confidence $c$\\(Qwen2.5-7B)};
+\node[hl, below=0.6cm of ret] (risk) {Risk $0.7(1{-}s)+0.3(1{-}c)$\\+ evidence boxes};
+\node[hl, below=0.6cm of claims] (app) {Study app (PDF.js)\\interfaces A, B, C};
+\node[box, below=0.6cm of sent] (log) {Interaction logs\\$\rightarrow$ analysis};
+\draw[arr] (pdf) -- (sent); \draw[arr] (sent) -- (claims); \draw[arr] (claims) -- (ret); \draw[arr] (ret) -- (nli);
+\draw[arr] (nli) -- (llm); \draw[arr] (llm) -- (risk); \draw[arr] (risk) -- (app); \draw[arr] (app) -- (log);
+\end{tikzpicture}
+\caption{XAI-RA pipeline. Scoring runs offline before the study, so every participant sees identical claims, evidence
+and labels and only the interface varies. $s$ = NLI entailment probability of the best evidence sentence; $c$ = the
+LLM's normalized confidence in the claim.}
+\label{fig:pipeline}
+\end{figure*}
+
+\paragraph{Evidence pipeline.} Figure~\ref{fig:pipeline} shows the pipeline. (1)~\emph{Sentence extraction:}
+PyMuPDF extracts every word with its bounding box; words are joined into sentences (handling abbreviations,
+initials and hyphenation across line breaks, and stopping at the reference list), and each sentence keeps one box per
+text line it spans, in PDF coordinates. Words are read in the document's block order so that two-column papers do not
+interleave columns. (2)~\emph{Evidence retrieval:} for each claim, the top three sentences by embedding similarity
+(bge-small~\cite{bge2023}) are candidates. (3)~\emph{Source support:} an NLI cross-encoder
+(DeBERTa-v3~\cite{deberta2021}) gives the entailment probability of the claim given each candidate; the best-supporting
+sentence becomes the claim's evidence, and its probability is the support $s$. (4)~\emph{Generation confidence:} an
+open LLM (Qwen2.5-7B-Instruct~\cite{qwen2024}) re-reads the claim after an excerpt of the paper, and the geometric mean
+of its token probabilities, min--max normalized within the paper, is the confidence $c$. (5)~\emph{Risk} is
+$0.7(1-s)+0.3(1-c)$; support carries most of the weight because confidence alone is a weak signal~\cite{vasconcelos2023}.
+Scoring runs as batch jobs on a university GPU cluster. The pipeline also includes an LLM module that drafts claims and
+rewrites some into plausible errors of four types (wrong number, reversed direction, over-generalization, wrong
+attribution); for the pilot materials, claims were instead written by hand from each paper so that every claim's
+correctness could be verified against the text.
+
+\paragraph{Interface.} The interface (Figure~\ref{fig:ui}) places the claims on the left and the source PDF,
+rendered with PDF.js, on the right. Each claim card has a ``Show in paper'' button and Correct/Incorrect buttons. In
+XAI-RA, each card is labeled ``Check this'' (orange) or ``Likely supported'' (blue), and a claim is flagged when its
+risk is at least $1-\text{skepticism}/100$; the default skepticism of 50 flags claims with risk $\geq0.5$. ``Show in
+paper'' scrolls to the evidence and outlines its line boxes. A text layer keeps the PDF selectable and searchable.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/interface.png}
+\caption{XAI-RA (condition C) on a study paper: claims with risk labels and the skepticism slider (left); the source
+PDF with the evidence passage outlined (right).}
+\label{fig:ui}
+\end{figure}
+
+\paragraph{Instrumentation.} The app logs every claim selection, evidence open (with whether the claim was
+flagged), decision (with the label and slider value at the time), slider change, PDF scroll (throttled to one event
+per second), copy and find shortcut, with millisecond timestamps. Sessions are saved locally so that an interrupted
+session can resume, and are exported as one JSON file per participant without names.
+
+\section{Evaluation Method}
+\subsection{Model-based evaluation}
+We used the Keystroke-Level Model~\cite{card1983,kieras2001} to predict expert, error-free time per claim in each
+interface, summing operators for keystrokes (K\,=\,0.28\,s), pointing (P\,=\,1.10\,s), button presses (B\,=\,0.10\,s),
+homing (H\,=\,0.40\,s) and mental preparation (M\,=\,1.35\,s), plus reading time at 250 words per minute for claims
+(20 words), evidence (25 words) and surrounding context (40 words). In condition A we model both reading only the
+quoted source and finding the passage in the PDF with the browser's find function. In condition C we model checked
+and skipped claims separately, with 3 of 8 claims flagged.
+
+\subsection{Pilot user study}
+\paragraph{Design.} A within-subjects design with one independent variable, the interface, at three levels:
+\textbf{A}, sentence citations (a button shows the quoted source sentence, and the unmarked PDF is available);
+\textbf{B}, PDF provenance (``Show in paper'' jumps to and outlines the passage); and \textbf{C}, XAI-RA (B plus risk
+labels and the skepticism slider). Condition order is counterbalanced with a $3\times3$ Latin square, so the
+participant total is a multiple of three. Each condition uses a different paper, presented in a fixed order, so
+knowledge of one paper cannot carry over between conditions, and claim order is randomized per participant. All
+conditions point to the same evidence sentence for a claim, so only its presentation differs.
+
+\paragraph{Materials.} Three HCI papers on reliance on AI~\cite{bucinca2021,kim2024,fok2023} serve as task papers, and
+a fourth~\cite{vasconcelos2023} as practice. Each task paper has eight claims, three of which contain a seeded error;
+the practice paper has four claims, one of them wrong.
+
+\paragraph{Procedure.} After a practice round, participants complete one task per condition, marking every claim
+Correct or Incorrect. After each task they rate three trust items on 7-point scales and describe how they decided
+which claims to check. They finish by ranking the interfaces. A session takes about 35--40 minutes.
+
+\paragraph{Measures.} All primary measures come from the logs. Treating a seeded error as the signal, we compute the
+hit rate (errors caught), the false-alarm rate (correct claims rejected) and sensitivity
+$d'=z(\text{hit rate})-z(\text{false-alarm rate})$ with a log-linear correction~\cite{hautus1995}. We also measure
+seconds per claim, which together with $d'$ describes the speed--accuracy trade-off; check allocation, the share of
+evidence opens spent on claims that are actually wrong; the cost of triage, the number of seeded errors accepted
+while labeled ``Likely supported''; and observed time per claim against the KLM prediction. We deliberately measure
+behaviour rather than relying on generic workload and usability questionnaires.
+
+\paragraph{Analysis.} Given the small sample, we report descriptive statistics first. Differences across the three
+conditions are tested with Friedman tests (Kendall's $W$ as effect size), followed by Wilcoxon signed-rank tests
+with Holm correction, which we treat as exploratory.
+
+\section{Results}
+\subsection{KLM predictions}
+Figure~\ref{fig:klm} shows the predicted time per eight-claim task. Reading only the quoted sentence in A is fastest
+per claim (17.4\,s) but does not show the passage in context; finding each passage in the PDF raises this to 34.0\,s.
+PDF provenance (B) removes the search and predicts 27.1\,s per claim, 216\,s per task: its benefit is context at lower
+cost than search, not raw speed over a quote. XAI-RA adds one mental operator per claim for reading the label
+(28.4\,s for a checked claim) but predicts 8.8\,s for a claim the reader decides not to check. If readers check only the
+flagged claims, the task takes 129\,s, 40\% less than checking every claim in B. The model therefore locates XAI-RA's
+potential speed advantage entirely in \emph{skipping}, which is also where its risk lies: an error the risk score
+fails to flag would be accepted without inspection.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/klm.pdf}
+\caption{KLM-predicted time for an eight-claim task. The saving in C (orange) comes only from skipping unflagged claims.}
+\label{fig:klm}
+\end{figure}
+
+\subsection{Risk signal}
+\input{generated/system_results.tex}
+
+\subsection{Pilot study}
+\input{generated/study_results.tex}
+
+\section{Discussion}
+The KLM analysis reframes the design question. Provenance makes checking cheaper but does not make reading a summary
+fast; only triage does, by letting the reader skip. That makes the quality of the risk signal and the reader's
+calibration to it the decisive factors. An interface that shows provenance for everything mirrors PaperTrail's
+situation, where attitudes change but behaviour does not; an interface that tells readers what to skip changes
+behaviour, but can also teach them to stop looking. The skepticism slider and the cost-of-triage measure are designed
+around that tension: the first lets readers buy more safety with more time, and the second quantifies what trusting
+the labels costs.
+
+\section{Limitations and Future Work}
+The pilot is small and its participants are mostly computer-science students, so its results are suggestive rather
+than conclusive. Seeded errors are written to be plausible but may differ from the errors LLMs make naturally; future
+work should evaluate on naturally occurring errors. Only three papers are used, all from one research area. The risk
+weights (0.7/0.3) and the default threshold were not tuned. The KLM predicts expert, error-free performance and models
+reading coarsely. Future work includes a larger study with the full risk pipeline, live scoring of arbitrary papers,
+and adaptive thresholds that learn from a reader's past checks.
+
+\section{Conclusion}
+XAI-RA treats verification as an attention-allocation problem: it brings evidence into view with one click and tells
+readers which claims are worth that click. Model-based analysis shows that this is where time can be saved and where
+reliance can go wrong, and our study design measures both directly through seeded errors. The prototype, pipeline,
+analysis code and study materials are released as open source.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}
