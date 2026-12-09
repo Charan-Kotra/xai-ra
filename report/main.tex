@@ -14,7 +14,8 @@
 \author{Kotra Lakshmi Venkata Siva Charan\\
 Department of Computer Science, Stony Brook University\\
 \texttt{lakshmivenkata.kotra@stonybrook.edu}}
-\date{CSE 518: Foundations of Human-Computer Interaction, Fall 2026}
+\date{CSE 518: Foundations of Human-Computer Interaction, Fall 2026 \quad Instructor: Prof.\ Xiaojun Bi\\
+\small Code, study materials and demo video: \url{https://github.com/Charan-Kotra/xai-ra}}
 
 \begin{document}
 \maketitle
@@ -87,6 +88,28 @@ that highlighting code tokens by generation probability gave no benefit over no 
 tokens likely to be edited did. Villavicencio et al.~\cite{villavicencio2026} found that token-level uncertainty
 increased users' agreement with the AI, whereas output- and relation-level uncertainty did not. Together these suggest that raw model confidence is a weak signal to show users,
 which is why XAI-RA's risk score is dominated by evidence support.
+
+\paragraph{Positioning.} Table~\ref{tab:related} compares XAI-RA with the closest systems we reviewed on four
+properties. Each property already appears in prior work: PaperTrail grounds claims in source evidence, and
+Villavicencio et al.\ let users set a threshold over model uncertainty. What we did not find in these systems is the
+combination: a claim-level risk computed from the source document, shown at its exact location in the PDF, with a
+threshold the reader controls, evaluated against seeded errors with known ground truth. Our novelty claim is limited
+to that combination and to the works reviewed here; it is not the result of a systematic literature review.
+
+\begin{table*}[t]\centering\footnotesize
+\caption{XAI-RA compared with the closest prior work. ``Grounded in source'' means the signal shown to the user is
+computed from the source document rather than from the model's own uncertainty.}
+\label{tab:related}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.16\textwidth}>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}ccc@{}}\toprule
+System & Domain & Signal shown to the user & Grounded in source & Reader threshold & Location shown \\\midrule
+PaperTrail~\cite{papertrail2026} & Scholarly Q\&A & Claims linked to evidence; supported, unsupported, omitted & Yes & No & Evidence units \\
+Vasconcelos et al.~\cite{vasconcelos2023} & Code completion & Token highlights (generation or edit likelihood) & No & No & -- \\
+Kim et al.~\cite{kim2024} & Medical Q\&A & Verbal uncertainty expressions & No & No & -- \\
+Villavicencio et al.~\cite{villavicencio2026} & LLM-assisted decisions & Uncertainty at token, output or relation level & No & Yes & -- \\
+Bu\c{c}inca et al.~\cite{bucinca2021} & Nutrition decisions & Cognitive forcing (no uncertainty signal) & -- & -- & -- \\
+\textbf{XAI-RA} & Research summaries & Claim risk label + outlined PDF passage & Yes & Yes & PDF region \\
+\bottomrule\end{tabular}
+\end{table*}
 
 \section{Design Rationale}
 \paragraph{Narrowing the gulf of evaluation.} Conventional verification requires the reader to keep a claim in
@@ -207,11 +230,11 @@ attribution (2). They are written to be plausible: each changes one detail of a 
 \begin{table}[t]\centering\small
 \caption{Examples of seeded errors, one per type, with the statement in the paper they contradict.}
 \label{tab:errors}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.17\columnwidth}>{\raggedright\arraybackslash}p{0.40\columnwidth}>{\raggedright\arraybackslash}p{0.29\columnwidth}@{}}\toprule
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.15\columnwidth}>{\raggedright\arraybackslash}p{0.37\columnwidth}>{\raggedright\arraybackslash}p{0.27\columnwidth}@{}}\toprule
 Type & Seeded claim & What the paper says \\\midrule
 Number & The final sample consisted of 204 responses~\cite{kim2024}. & 404 responses. \\
 Direction & Participants rated the designs that reduced overreliance most \emph{most} favourably~\cite{bucinca2021}. & \ldots\emph{least} favourably. \\
-Over-generalization & General-perspective uncertainty \emph{significantly} reduced agreement~\cite{kim2024}. & Lower, but not significant. \\
+Over-\newline generalization & General-perspective uncertainty \emph{significantly} reduced agreement~\cite{kim2024}. & Lower, but not significant. \\
 Attribution & Cognitive forcing helped people \emph{low} in Need for Cognition most~\cite{bucinca2021}. & People \emph{high} in Need for Cognition. \\
 \bottomrule\end{tabular}
 \end{table}
@@ -269,14 +292,24 @@ reader's willingness to move the slider, which is why XAI-RA keeps the threshold
 user study measures unflagged errors accepted as a primary outcome.
 
 \section{Limitations and Future Work}
+The most important limitation is that no human participants have yet used XAI-RA: the analyses show what triage
+\emph{could} achieve, not that real readers perform better with it. 
 The evaluation so far is model-based: the KLM predicts expert, error-free time, and the triage simulation assumes a
 checked error is always found, so both are upper bounds on real performance. The user study that tests them with people
 is designed and instrumented but not yet run, and the simulation uses the lexical test scorer because the NLI and LLM
-scores require a GPU batch job. Seeded errors are written to be plausible but may differ from the errors LLMs make naturally; future
-work should evaluate on naturally occurring errors. Only three papers are used, all from one research area. The risk
+scores require a GPU batch job. The test set is small (24 task claims, 9 seeded errors, three papers from one research area), so the
+simulation's intervals are wide; it should be expanded with more papers, more fields and LLM-generated claims whose
+errors occur naturally rather than being seeded by hand. The risk
 weights (0.7/0.3) and the default threshold were not tuned, and the KLM models reading coarsely. Future work includes
-running the designed study, first as a six- to nine-person pilot and then at scale with the full risk pipeline, live scoring of arbitrary papers,
+running the designed study, first as a six- to nine-person pilot to test the procedure and then as a pre-registered
+study large enough to detect differences in $d'$ between conditions, with the full NLI and LLM risk pipeline, live scoring of arbitrary papers,
 and adaptive thresholds that learn from a reader's past checks.
+
+\section{Artifacts}
+The source code, the four study papers' claims with their supporting quotations, the study app, the analysis
+scripts that produce every number and figure in this report, a three-minute demo video and its narration are available
+at \url{https://github.com/Charan-Kotra/xai-ra}. The repository's README explains its structure and how to reproduce
+each result.
 
 \section{Conclusion}
 XAI-RA treats verification as an attention-allocation problem: it brings evidence into view with one click and tells

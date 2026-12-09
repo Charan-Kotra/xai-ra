@@ -7,3 +7,16 @@ The current materials are scored by the lexical test scorer. Its ROC AUC for ran
 \caption{Simulated triage on the study materials (no participants): seeded errors caught versus predicted time when a reader checks the $k$ highest-risk claims, assuming every checked error is found.}
 \label{fig:triage}
 \end{figure}
+
+\paragraph{How certain are these numbers?} The test set is small: 24 task claims, 9 of them seeded errors. A stratified bootstrap (5000 resamples of errors and correct claims within each paper) gives a 95\% interval of 0.64--1.00 for the mean AUC and 55--100\% for errors caught in the top 3. The scorer is reliably better than random on these materials, but the intervals are wide, and Table~\ref{tab:types} shows where it fails: errors that add a new word are found, while errors that rearrange the source's own words are not.
+
+\begin{table}[t]\centering\small
+\caption{Seeded errors by type: how many the prototype's risk score ranks in the top 3 of their paper, and how many it flags at the default threshold.}\label{tab:types}
+\begin{tabular}{@{}lccc@{}}\toprule
+Error type & Errors & In top 3 & Flagged \\\midrule
+Wrong attribution & 2 & 1 & 0 \\
+Reversed direction & 3 & 2 & 1 \\
+Wrong number & 2 & 2 & 2 \\
+Over-generalization & 2 & 2 & 2 \\
+\bottomrule\end{tabular}
+\end{table}
