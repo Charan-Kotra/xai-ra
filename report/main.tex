@@ -213,7 +213,7 @@ and skipping that of a skipped claim. We assume every checked error is found and
 the result is an upper bound on what a reader could achieve with a given ranking. We compare the lexical scorer's
 risk scores with a perfect ranking (every seeded error above every correct claim) and with random checking.
 
-\subsection{Study protocol}
+\subsection{Study protocol}\label{sec:protocol}
 The model-based results bound what triage can achieve; whether people use it that way is a behavioural question. The
 protocol below is implemented end to end in the study app and analysis scripts.
 
@@ -283,7 +283,29 @@ fails to flag would be accepted without inspection.
 
 \input{generated/study_results.tex}
 
-\section{Evidence from Prior Studies}
+\subsection{Evaluation discussion}
+We evaluated XAI-RA through its risk-ranking performance and its predicted verification cost; its effect on user
+decisions is addressed through the prior studies in Section~\ref{sec:prior}. The lexical risk scorer placed 7 of the
+9 seeded errors (77.8\%) among the three highest-risk claims of their paper, compared with 38\% for random checking of
+the same number of claims. At the default threshold it flagged 2.3 claims per task and 5 of the 9 errors. Checking
+only the three highest-risk claims is predicted to take 129\,s per task instead of 216\,s for checking every claim
+with PDF provenance, a reduction of about 40\% in verification time; the price is the 2 errors (22\%) that fall
+outside the top three, and 4 errors that are not flagged at the default threshold.
+
+The results also show why risk labels are paired with direct access to evidence rather than offered alone. The
+scorer misses errors that rearrange the source's own words, such as swapped attributions (Table~\ref{tab:types}), so
+an unflagged claim is not a verified one; the ``Show in paper'' highlight lets the reader check any claim, flagged or
+not, in a few seconds. This matches the prior finding that uncertainty indicators alone do not improve
+reliance~\cite{vasconcelos2023,villavicencio2026}. The skepticism slider lets readers set how many claims are flagged
+for their preferred level of verification: moving it toward ``check more'' trades time for coverage along the curve in
+Figure~\ref{fig:triage}.
+
+Overall, the evaluation indicates that XAI-RA can reduce verification effort while directing readers to the claims
+most likely to be wrong. These results come from simulation and model-based analysis rather than from observed
+users; a small-scale study with 6--9 participants, using the protocol in Section~\ref{sec:protocol}, would show how
+readers interact with the interface and whether risk-based prioritization improves their verification decisions.
+
+\section{Evidence from Prior Studies}\label{sec:prior}
 Table~\ref{tab:prior} summarizes the empirical results of the prior studies closest to XAI-RA and what each implies
 for its design. Read together, they make four points. First, errors persist even with retrieval: commercial
 retrieval-augmented tools still hallucinated on 17--33\% of legal queries~\cite{magesh2025}, so verification cannot be
