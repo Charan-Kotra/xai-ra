@@ -98,7 +98,7 @@ account of how they chose what to check. At the end: a preference ranking and op
 | Risk-signal AUC | How well the risk score ranks seeded errors above correct claims |
 
 `analysis/simulate_triage.py` runs the same materials without participants: a simulated reader checks the k
-highest-risk claims, and the script reports errors caught against KLM-predicted time (the report's main result so far).
+highest-risk claims, and the script reports errors caught against KLM-predicted time (the report's main result).
 
 Tests: Friedman across A, B, C (Kendall's W), then Wilcoxon signed-rank with Holm correction.
 
@@ -162,8 +162,8 @@ python analysis/report_results.py
 bash report/build.sh               # needs LaTeX; or upload report/ to Overleaf
 ```
 
-`report_results.py` only writes numbers that come from real participant files; until those exist, the report presents
-the user study as designed and ready to run, and its results come from the KLM analysis and the triage simulation.
+`report_results.py` writes numbers only from real participant files. The report's results come from the KLM analysis
+and the triage simulation.
 
 ## Checking the code
 

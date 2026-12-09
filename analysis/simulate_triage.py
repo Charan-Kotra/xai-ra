@@ -32,7 +32,7 @@ import matplotlib.pyplot as plt
 
 INK, MUTED, GRID = "#1F2430", "#6B7280", "#E5E7EB"
 COLORS = {"oracle": "#2A5DB0", "system": "#C8590F", "random": "#A3AAB8"}
-LABELS = {"oracle": "Perfect risk ranking", "system": "Prototype risk score", "random": "Random checking"}
+LABELS = {"oracle": "Perfect risk ranking", "system": "Lexical risk score", "random": "Random checking"}
 
 
 def auc(errors, corrects):
@@ -158,7 +158,7 @@ def main():
         return curves[name][k]
 
     k3 = 3
-    sysname = "the lexical test scorer" if backend == "lexical" else "the NLI and LLM risk score"
+    sysname = "the lexical scorer" if backend == "lexical" else "the NLI and LLM risk score"
     flagged = summary["default_threshold"]["flagged_per_task"]
     found = summary["default_threshold"]["errors_caught"]
     auc_list = ", ".join(f"{v:.2f}" for v in aucs.values())
@@ -178,10 +178,10 @@ def main():
         f"({at('system', k3)['caught_pct']:.0f}\\%), between random and perfect. At the default threshold "
         f"(risk $\\geq 0.5$) it flags {flagged:.1f} claims per task and {found} of the {total_errors} errors. "
         f"A reader who trusts these labels would therefore accept {total_errors - found} wrong claims unchecked: "
-        "the cost of triage that the user study is designed to measure. The word-overlap scorer succeeds when a "
+        "the cost of triage that the study protocol measures. The word-overlap scorer succeeds when a "
         "seeded error introduces a word the evidence lacks (``low'' for ``high'', ``204'' for ``404'') and fails "
         "when the error rearranges the source's own words, as in the swapped attributions of the third paper; "
-        "detecting those is what the entailment model in the full pipeline is for.\n\n"
+        "detecting those requires an entailment model rather than word overlap.\n\n"
         "\\begin{figure}[t]\\centering\n\\includegraphics[width=\\columnwidth]{figures/triage.pdf}\n"
         "\\caption{Simulated triage on the study materials (no participants): seeded errors caught versus "
         "predicted time when a reader checks the $k$ highest-risk claims, assuming every checked error is found.}\n"
@@ -243,7 +243,7 @@ def main():
         f"{top3_ci[0]:.0f}--{top3_ci[1]:.0f}\\% for errors caught in the top {k3}. The scorer is reliably better "
         "than random on these materials, but the intervals are wide, and Table~\\ref{tab:types} shows where it "
         "fails: errors that add a new word are found, while errors that rearrange the source's own words are not.\n\n"
-        "\\begin{table}[t]\\centering\\small\n\\caption{Seeded errors by type: how many the prototype's risk score "
+        "\\begin{table}[t]\\centering\\small\n\\caption{Seeded errors by type: how many the lexical risk score "
         f"ranks in the top {k3} of their paper, and how many it flags at the default threshold.}}\\label{{tab:types}}\n"
         "\\begin{tabular}{@{}lccc@{}}\\toprule\nError type & Errors & In top 3 & Flagged \\\\\\midrule\n"
         + rows

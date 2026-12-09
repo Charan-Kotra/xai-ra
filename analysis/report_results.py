@@ -3,7 +3,6 @@
 Reads the analysis output (run analyze.py first) and the study materials, and writes
 LaTeX that report/main.tex includes:
 
-  report/generated/system_results.tex   how well the risk score separates seeded errors (ROC AUC)
   report/generated/study_results.tex    pilot user study: table, tests, figure, triage cost
   report/figures/speed_accuracy.pdf     copied from the analysis output, when there is data
 
@@ -26,7 +25,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent))
-from analyze import CONDITIONS, risk_auc, test_dv  # noqa: E402
+from analyze import CONDITIONS, test_dv  # noqa: E402
 
 ROWS = [
     ("d_prime", "Sensitivity $d'$", 2),
@@ -52,14 +51,6 @@ def pval(p):
     return "$p<.001$" if p < 0.001 else f"$p={p:.3f}$".replace("0.", ".")
 
 
-def pending(path, what):
-    path.write_text(
-        "\\begin{quote}\\itshape\n"
-        f"Pending: {what} These results will be added when the data exist; "
-        "no values are reported here until then.\n\\end{quote}\n"
-    )
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--analysis", default="analysis/output")
@@ -72,36 +63,8 @@ def main():
     figs = Path(args.report) / "figures"
     figs.mkdir(parents=True, exist_ok=True)
 
-    # ---------------------------------------------------------------- system-level: risk signal
     materials = json.loads(Path(args.materials).read_text())
     backends = {p.get("scoring_backend") for p in materials["papers"]}
-    sys_tex = gen / "system_results.tex"
-    if backends != {"hf"}:
-        pending(
-            sys_tex,
-            "the risk scores for the study papers have not yet been computed with the "
-            "NLI and LLM models (the current materials use the lexical test scorer).",
-        )
-    else:
-        auc = risk_auc(materials)
-        lines = [
-            "The risk score ranks each paper's seeded errors against its correct claims with "
-            "the following ROC AUC (0.5 is chance, 1.0 is perfect separation): "
-            + "; ".join(f"{k.replace('paper', 'paper~')}: {v:.2f}" for k, v in auc.items())
-            + f". Mean AUC across the three task papers is {np.mean(list(auc.values())):.2f}."
-        ]
-        flagged = []
-        for p in materials["papers"]:
-            if p["role"] != "task":
-                continue
-            errs = [c for c in p["claims"] if c["label"] == "error"]
-            flagged.append(sum(c["risk"] >= 0.5 for c in errs) / len(errs))
-        lines.append(
-            f" At the default skepticism setting (risk $\\geq 0.5$), {100 * np.mean(flagged):.0f}\\% of seeded "
-            "errors are flagged ``Check this''; the remainder are the errors a participant "
-            "who trusts the triage would miss."
-        )
-        sys_tex.write_text("".join(lines) + "\n")
 
     # ---------------------------------------------------------------- pilot study
     study_tex = gen / "study_results.tex"
@@ -109,11 +72,8 @@ def main():
     abstract_tex = gen / "abstract_results.tex"
     if not per_block.exists():
         study_tex.write_text("")  # no participant data yet: the report presents the study as planned work
-        abstract_tex.write_text(
-            "A within-subjects user study comparing XAI-RA with sentence citations and PDF highlighting is designed, "
-            "instrumented and ready to run.\n"
-        )
-        print(f"wrote {study_tex} (no participant data: study presented as planned)")
+        abstract_tex.write_text("")
+        print(f"wrote {study_tex} (no participant data)")
         return
     df = pd.read_csv(per_block)
     n = df["participant"].nunique()
@@ -229,7 +189,7 @@ def main():
         f"and time per claim {m2.loc['A', 'sec_per_claim']:.0f}, {m2.loc['B', 'sec_per_claim']:.0f} and "
         f"{m2.loc['C', 'sec_per_claim']:.0f}\\,s for citations, PDF highlighting and XAI-RA.\n"
     )
-    print(f"wrote {sys_tex} and {study_tex} ({n} participants)")
+    print(f"wrote {study_tex} ({n} participants)")
 
 
 if __name__ == "__main__":
