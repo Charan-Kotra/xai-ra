@@ -3,7 +3,7 @@
 \usepackage{mathptmx}
 \usepackage{amsmath}
 \usepackage[T1]{fontenc}
-\usepackage{graphicx,booktabs,microtype,xcolor,tikz,enumitem}
+\usepackage{array,graphicx,booktabs,microtype,xcolor,tikz,enumitem}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[hidelinks]{hyperref}
 \usetikzlibrary{positioning,arrows.meta,fit}
@@ -65,21 +65,24 @@ rather than through self-report.
 \section{Related Work}
 \paragraph{Reliance on AI advice.} Appropriate reliance means following AI advice when it is right and rejecting it
 when it is wrong~\cite{leesee2004,parasuraman1997}. Schemmer et al.~\cite{schemmer2023} operationalize it as the
-relative rates at which people correctly accept or override advice. Bu\c{c}inca et al.~\cite{bucinca2021} showed that
-cognitive forcing functions reduce over-reliance, at the cost of being liked less. Fok and Weld~\cite{fok2023} argue
+relative rates at which people correctly accept or override advice. In a study with 199 participants, Bu\c{c}inca et
+al.~\cite{bucinca2021} showed that cognitive forcing functions reduce, but do not eliminate, over-reliance, and that
+participants rated the most effective designs least favourably. Fok and Weld~\cite{fok2023} argue
 that explanations rarely produce complementary human--AI performance unless they let people \emph{verify} the AI's
 answer, which motivates designing for verification directly.
 
-\paragraph{Provenance for LLM output.} PaperTrail~\cite{papertrail2026} is the closest system: it presents
-claim--evidence links for scholarly question answering. It found lower trust without a change in reliance and noted
+\paragraph{Provenance for LLM output.} PaperTrail~\cite{papertrail2026} is the closest system: it maps the claims in
+an LLM's answer to evidence units in the source papers, revealing supported, unsupported and omitted information. In a
+within-subjects study with 26 researchers, it significantly lowered trust without a change in reliance and noted
 that edit-based reliance measures cannot separate passive acceptance from informed delegation. XAI-RA differs by
 prioritizing which claims to check and by measuring reliance on seeded errors with known ground truth.
 
-\paragraph{Communicating uncertainty.} Kim et al.~\cite{kim2024} found that first-person uncertainty expressions
-reduced agreement with incorrect LLM answers and increased accuracy. Vasconcelos et al.~\cite{vasconcelos2023} found
+\paragraph{Communicating uncertainty.} In a pre-registered experiment with 404 participants, Kim et al.~\cite{kim2024}
+found that first-person uncertainty expressions (``I'm not sure, but\ldots'') lowered agreement with an LLM's answers
+and raised accuracy from 63.9\% to 72.8\%, while general-perspective expressions had weaker, non-significant effects. Vasconcelos et al.~\cite{vasconcelos2023} found
 that highlighting code tokens by generation probability gave no benefit over no highlighting, whereas highlighting
-tokens likely to be edited did. A 2026 preprint~\cite{villavicencio2026} reports that token-level uncertainty display
-increased agreement with the AI. Together these suggest that raw model confidence is a weak signal to show users,
+tokens likely to be edited did. Villavicencio et al.~\cite{villavicencio2026} found that token-level uncertainty
+increased users' agreement with the AI, whereas output- and relation-level uncertainty did not. Together these suggest that raw model confidence is a weak signal to show users,
 which is why XAI-RA's risk score is dominated by evidence support.
 
 \section{Design Rationale}
@@ -131,17 +134,18 @@ LLM's normalized confidence in the claim.}
 PyMuPDF extracts every word with its bounding box; words are joined into sentences (handling abbreviations,
 initials and hyphenation across line breaks, and stopping at the reference list), and each sentence keeps one box per
 text line it spans, in PDF coordinates. Words are read in the document's block order so that two-column papers do not
-interleave columns. (2)~\emph{Evidence retrieval:} for each claim, the top three sentences by embedding similarity
-(bge-small~\cite{bge2023}) are candidates. (3)~\emph{Source support:} an NLI cross-encoder
-(DeBERTa-v3~\cite{deberta2021}) gives the entailment probability of the claim given each candidate; the best-supporting
-sentence becomes the claim's evidence, and its probability is the support $s$. (4)~\emph{Generation confidence:} an
+interleave columns. (2)~\emph{Evidence location:} when a claim carries a verified source quotation (as all pilot claims do), the
+sentence containing it is the evidence, so every condition points to the right passage; otherwise the top three
+sentences by embedding similarity (bge-small~\cite{bge2023}) are candidates. (3)~\emph{Source support:} an NLI cross-encoder
+(DeBERTa-v3~\cite{deberta2021}) gives the entailment probability of the claim given the evidence (or, for retrieved
+candidates, the best-supporting one), which is the support $s$. (4)~\emph{Generation confidence:} an
 open LLM (Qwen2.5-7B-Instruct~\cite{qwen2024}) re-reads the claim after an excerpt of the paper, and the geometric mean
 of its token probabilities, min--max normalized within the paper, is the confidence $c$. (5)~\emph{Risk} is
 $0.7(1-s)+0.3(1-c)$; support carries most of the weight because confidence alone is a weak signal~\cite{vasconcelos2023}.
 Scoring runs as batch jobs on a university GPU cluster. The pipeline also includes an LLM module that drafts claims and
 rewrites some into plausible errors of four types (wrong number, reversed direction, over-generalization, wrong
-attribution); for the pilot materials, claims were instead written by hand from each paper so that every claim's
-correctness could be verified against the text.
+attribution); for the pilot materials, claims were instead written by hand from each paper, each paired with a supporting
+quotation, so that every claim's correctness could be verified against the text.
 
 \paragraph{Interface.} The interface (Figure~\ref{fig:ui}) places the claims on the left and the source PDF,
 rendered with PDF.js, on the right. Each claim card has a ``Show in paper'' button and Correct/Incorrect buttons. In
@@ -151,7 +155,7 @@ paper'' scrolls to the evidence and outlines its line boxes. A text layer keeps 
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/interface.png}
+\includegraphics[width=\columnwidth]{figures/interface.jpg}
 \caption{XAI-RA (condition C) on a study paper: claims with risk labels and the skepticism slider (left); the source
 PDF with the evidence passage outlined (right).}
 \label{fig:ui}
@@ -182,7 +186,22 @@ conditions point to the same evidence sentence for a claim, so only its presenta
 
 \paragraph{Materials.} Three HCI papers on reliance on AI~\cite{bucinca2021,kim2024,fok2023} serve as task papers, and
 a fourth~\cite{vasconcelos2023} as practice. Each task paper has eight claims, three of which contain a seeded error;
-the practice paper has four claims, one of them wrong.
+the practice paper has four claims, one of them wrong. Every claim is stored with the quotation from the paper that
+supports it or, for a seeded error, that contradicts it. The nine seeded errors in the task papers cover four types
+(Table~\ref{tab:errors}): a wrong number (2), a reversed direction (3), an over-generalization (2) and a wrong
+attribution (2). They are written to be plausible: each changes one detail of a true statement from the paper.
+
+\begin{table}[t]\centering\small
+\caption{Examples of seeded errors, one per type, with the statement in the paper they contradict.}
+\label{tab:errors}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.17\columnwidth}>{\raggedright\arraybackslash}p{0.42\columnwidth}>{\raggedright\arraybackslash}p{0.31\columnwidth}@{}}\toprule
+Type & Seeded claim & What the paper says \\\midrule
+Number & The final sample consisted of 204 responses~\cite{kim2024}. & 404 responses. \\
+Direction & Participants rated the designs that reduced overreliance most \emph{most} favourably~\cite{bucinca2021}. & \ldots\emph{least} favourably. \\
+Over-generalization & General-perspective uncertainty \emph{significantly} reduced agreement~\cite{kim2024}. & Lower, but not significant. \\
+Attribution & Cognitive forcing helped people \emph{low} in Need for Cognition most~\cite{bucinca2021}. & People \emph{high} in Need for Cognition. \\
+\bottomrule\end{tabular}
+\end{table}
 
 \paragraph{Procedure.} After a practice round, participants complete one task per condition, marking every claim
 Correct or Incorrect. After each task they rate three trust items on 7-point scales and describe how they decided

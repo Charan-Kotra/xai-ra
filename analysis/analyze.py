@@ -179,9 +179,7 @@ def main():
         s = json.loads(f.read_text())
         task_blocks = [b for b in s["blocks"] if not b["practice"] and b.get("endedAt")]
         for pos, b in enumerate(task_blocks, start=1):
-            rows.append(
-                {"participant": s["participant"], "order": "".join(s["order"]), **score_block(b, labels, pos)}
-            )
+            rows.append({"participant": s["participant"], "order": "".join(s["order"]), **score_block(b, labels, pos)})
         if s.get("final"):
             qual.append((s["participant"], "".join(s["order"]), s["final"]))
         for b in task_blocks:

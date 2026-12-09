@@ -1,0 +1,38 @@
+{
+ "paper": "practice",
+ "reviewed": true,
+ "claims": [
+  {
+   "id": "practice_c1",
+   "text": "The study compared three conditions in a preregistered mixed-methods study with 30 programmers.",
+   "label": "correct",
+   "error_type": null,
+   "original_text": null,
+   "source_quote": "Through a preregistered mixed-methods study with N=30 programmers, we compare three conditions"
+  },
+  {
+   "id": "practice_c2",
+   "text": "Highlighting tokens predicted to be edited led to faster task completion and more targeted edits.",
+   "label": "correct",
+   "error_type": null,
+   "original_text": null,
+   "source_quote": "highlighting tokens with the edit model leads to faster task completion and more targeted edits."
+  },
+  {
+   "id": "practice_c3",
+   "text": "Highlighting tokens with the lowest generation probability gave a clear benefit over showing no highlights.",
+   "label": "error",
+   "error_type": "direction",
+   "original_text": "Highlighting tokens with the lowest generation probability gave no benefit over showing no highlights.",
+   "source_quote": "highlighting tokens with the lowest generation probability does not provide any benefit over the baseline condition"
+  },
+  {
+   "id": "practice_c4",
+   "text": "Programmers preferred shading to precise probabilities, which may be distracting and slow them down.",
+   "label": "correct",
+   "error_type": null,
+   "original_text": null,
+   "source_quote": "shading is strongly preferred to presenting precise probabilities that may be distracting and slow programmers down"
+  }
+ ]
+}

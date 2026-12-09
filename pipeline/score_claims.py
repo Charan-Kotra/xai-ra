@@ -122,6 +122,29 @@ class HFScorer:
         return float(torch.exp(token_lp.mean()))
 
 
+def _norm(text):
+    return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+
+
+def find_quoted_sentence(sentences, quote):
+    """Index of the sentence that contains the start of a claim's source quotation, or None."""
+    if not quote:
+        return None
+    full = _norm(re.split(r"\.\.\.|\u2026|\(", quote)[0])
+    if len(full) < 15:
+        return None
+    for length in (90, 45):  # a longer key first, so a phrase repeated elsewhere in the paper does not win
+        key = full[:length]
+        for i, sent in enumerate(sentences):
+            if key in _norm(sent["text"]):
+                return i
+        # The quotation may cross a sentence boundary: try each pair of neighbouring sentences.
+        for i in range(len(sentences) - 1):
+            if key in _norm(sentences[i]["text"] + " " + sentences[i + 1]["text"]):
+                return i
+    return None
+
+
 def score_paper(paper, sentences_doc, claims_doc, backend, cfg):
     sentences = sentences_doc["sentences"]
     excerpt = paper_excerpt(sentences)
@@ -130,11 +153,18 @@ def score_paper(paper, sentences_doc, claims_doc, backend, cfg):
 
     scored = []
     for claim in claims_doc["claims"]:
-        candidates = []
-        for idx in scorer.retrieve(claim["text"], k):
-            nli = scorer.nli(sentences[idx]["text"], claim["text"])
-            candidates.append((nli["entailment"], idx, nli))
-        support, best_idx, best_nli = max(candidates, key=lambda c: c[0])
+        quoted = find_quoted_sentence(sentences, claim.get("source_quote"))
+        if quoted is not None:
+            # The researcher's verified quotation fixes where the evidence is; the model only judges support.
+            best_idx = quoted
+            best_nli = scorer.nli(sentences[best_idx]["text"], claim["text"])
+            support = best_nli["entailment"]
+        else:
+            candidates = []
+            for idx in scorer.retrieve(claim["text"], k):
+                nli = scorer.nli(sentences[idx]["text"], claim["text"])
+                candidates.append((nli["entailment"], idx, nli))
+            support, best_idx, best_nli = max(candidates, key=lambda c: c[0])
         scored.append(
             {
                 **claim,

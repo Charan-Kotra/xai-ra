@@ -1,0 +1,70 @@
+{
+ "paper": "paper1",
+ "reviewed": true,
+ "claims": [
+  {
+   "id": "paper1_c1",
+   "text": "The study compared three cognitive forcing designs with two simple explainable AI approaches and a no-AI baseline.",
+   "label": "correct",
+   "error_type": null,
+   "original_text": null,
+   "source_quote": "we compared our three cognitive forcing designs to two simple explainable AI approaches and to a no-AI baseline"
+  },
+  {
+   "id": "paper1_c2",
+   "text": "Participants were shown meal images and asked to replace the ingredient highest in carbohydrates.",
+   "label": "correct",
+   "error_type": null,
+   "original_text": null,
+   "source_quote": "Participants were shown meal images and were asked to replace the ingredient highest in carbohydrates on the plate"
+  },
+  {
+   "id": "paper1_c3",
+   "text": "The final analysis included 260 participants recruited on Amazon Mechanical Turk.",
+   "label": "error",
+   "error_type": "number",
+   "original_text": "The final analysis included 199 participants recruited on Amazon Mechanical Turk.",
+   "source_quote": "A total of 260 participants were recruited ... (N=199 analysed)"
+  },
+  {
+   "id": "paper1_c4",
+   "text": "In the wait condition, participants saw a message that the AI was processing the image for 30 seconds.",
+   "label": "correct",
+   "error_type": null,
+   "original_text": null,
+   "source_quote": "Participants in the wait condition were shown a message “AI is processing the image” ... for 30 seconds"
+  },
+  {
+   "id": "paper1_c5",
+   "text": "Cognitive forcing functions reduced overreliance on the AI but did not completely eliminate it.",
+   "label": "correct",
+   "error_type": null,
+   "original_text": null,
+   "source_quote": "cognitive forcing functions did not completely eliminate overreliance on the AI"
+  },
+  {
+   "id": "paper1_c6",
+   "text": "Participants gave the most favorable subjective ratings to the designs that reduced overreliance the most.",
+   "label": "error",
+   "error_type": "direction",
+   "original_text": "Participants gave the least favorable subjective ratings to the designs that reduced overreliance the most.",
+   "source_quote": "people assigned the least favorable subjective ratings to the designs that reduced the overreliance the most"
+  },
+  {
+   "id": "paper1_c7",
+   "text": "In the update condition, participants made an initial decision before seeing the AI's suggestion.",
+   "label": "correct",
+   "error_type": null,
+   "original_text": null,
+   "source_quote": "Participants in the update condition had to make the initial decision without the help of an AI"
+  },
+  {
+   "id": "paper1_c8",
+   "text": "Cognitive forcing functions benefited participants low in Need for Cognition the most.",
+   "label": "error",
+   "error_type": "attribution",
+   "original_text": "Cognitive forcing functions benefited participants high in Need for Cognition the most.",
+   "source_quote": "We found that cognitive forcing functions benefited the more advantaged group—people with high NFC—the most."
+  }
+ ]
+}

@@ -11,10 +11,10 @@ many claims get flagged. The repository contains the system, the pipeline that p
 app and the analysis, plus the paper-style report.
 
 - Report: [`report/main.pdf`](report/main.pdf)
-- Demo video: [`docs/demo.mp4`](docs/demo.mp4)
+- Demo video (3 min): [`docs/demo.mp4`](docs/demo.mp4) · narration: [`docs/VIDEO_SCRIPT.md`](docs/VIDEO_SCRIPT.md)
 - Slides: [`docs/slides.pptx`](docs/slides.pptx)
 
-![XAI-RA interface](report/figures/interface.png)
+![XAI-RA interface](report/figures/interface.jpg)
 
 ## How it works
 
@@ -36,7 +36,7 @@ labels; only the interface changes.
 ```
 xai-ra/
 ├── papers/                 Study papers (PDFs are not committed; see papers/download_papers.sh)
-├── claims/                 Ground truth: 8 claims per paper, 3 of them seeded errors (hand-checked)
+├── claims/                 Ground truth: 8 claims per paper, 3 of them seeded errors, each with its source quotation
 ├── pipeline/               Turns papers + claims into the study app's materials
 │   ├── config.json             papers, model names, risk weights
 │   ├── extract_sentences.py    step 1: PDF → sentences with page bounding boxes
@@ -62,7 +62,7 @@ xai-ra/
 │   └── report_results.py       writes the report's results sections from real data (or marks them pending)
 ├── report/                 Paper-style report (LaTeX): main.tex, refs.bib, figures/, generated/, build.sh
 ├── study/PROTOCOL.md       Session script, participant numbering, heuristic evaluation sheet
-├── docs/                   Demo video and slides
+├── docs/                   Demo video, its narration script, and slides
 ├── tests/simulate_results.py   Simulated sessions for checking the analysis code only
 └── pyproject.toml          Project metadata and lint settings (ruff)
 ```

@@ -1,0 +1,70 @@
+{
+ "paper": "paper2",
+ "reviewed": true,
+ "claims": [
+  {
+   "id": "paper2_c1",
+   "text": "Participants answered medical questions with or without access to responses from a fictional LLM-infused search engine.",
+   "label": "correct",
+   "error_type": null,
+   "original_text": null,
+   "source_quote": "participants answer medical questions with or without access to responses from a fictional LLM-infused search engine"
+  },
+  {
+   "id": "paper2_c2",
+   "text": "The system's yes-or-no answers were correct for only half of the questions.",
+   "label": "correct",
+   "error_type": null,
+   "original_text": null,
+   "source_quote": "The system’s yes-or-no answers within their responses are correct for only half the questions."
+  },
+  {
+   "id": "paper2_c3",
+   "text": "The final sample consisted of 204 responses across four conditions.",
+   "label": "error",
+   "error_type": "number",
+   "original_text": "The final sample consisted of 404 responses across four conditions.",
+   "source_quote": "Our final sample consists of 404 responses: 104 in Control, 92 in Uncertain1st, 94 in UncertainGeneral, and 114 in No-AI."
+  },
+  {
+   "id": "paper2_c4",
+   "text": "Agreement with the system was 74.8% with first-person uncertainty, compared with 80.9% in the control condition.",
+   "label": "correct",
+   "error_type": null,
+   "original_text": null,
+   "source_quote": "Compared to Control (80.9%), Agree is significantly lower in Uncertain1st (74.8%)."
+  },
+  {
+   "id": "paper2_c5",
+   "text": "First-person uncertainty expressions lowered participants' accuracy compared with the control condition.",
+   "label": "error",
+   "error_type": "direction",
+   "original_text": "First-person uncertainty expressions raised participants' accuracy compared with the control condition.",
+   "source_quote": "Correct is significantly higher in Uncertain1st (72.8%) than Control (63.9%)."
+  },
+  {
+   "id": "paper2_c6",
+   "text": "Uncertainty expressed from a general perspective significantly reduced agreement, just as first-person expressions did.",
+   "label": "error",
+   "error_type": "overgeneralization",
+   "original_text": "Uncertainty expressed from a general perspective also reduced agreement, but not significantly.",
+   "source_quote": "It is also lower in UncertainGeneral (77.6%), although the difference is not significant."
+  },
+  {
+   "id": "paper2_c7",
+   "text": "Participants with access to the AI system were less accurate than participants without it.",
+   "label": "correct",
+   "error_type": null,
+   "original_text": null,
+   "source_quote": "Participants with access to the system have significantly lower accuracy than those without (63.9% Control vs. 74.2% No-AI)."
+  },
+  {
+   "id": "paper2_c8",
+   "text": "The authors conclude that the precise language used to express uncertainty matters.",
+   "label": "correct",
+   "error_type": null,
+   "original_text": null,
+   "source_quote": "natural language expressions of uncertainty may be an effective approach for reducing overreliance on LLMs, but that the precise language used matters"
+  }
+ ]
+}

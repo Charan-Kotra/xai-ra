@@ -1,0 +1,70 @@
+{
+ "paper": "paper3",
+ "reviewed": true,
+ "claims": [
+  {
+   "id": "paper3_c1",
+   "text": "The paper argues that explanations are useful only to the extent that they let a human verify the AI's prediction.",
+   "label": "correct",
+   "error_type": null,
+   "original_text": null,
+   "source_quote": "explanations are only useful to the extent that they allow a human decision maker to verify the correctness of an AI's prediction"
+  },
+  {
+   "id": "paper3_c2",
+   "text": "Complementary performance means the human-AI team performs better than either the human or the AI alone.",
+   "label": "correct",
+   "error_type": null,
+   "original_text": null,
+   "source_quote": "where the human-AI team performs better than either the human or AI alone"
+  },
+  {
+   "id": "paper3_c3",
+   "text": "The authors argue that most decision-making tasks allow easy verification once a good explanation is provided.",
+   "label": "error",
+   "error_type": "overgeneralization",
+   "original_text": "The authors argue that most tasks do not allow easy verification, regardless of the explanation method.",
+   "source_quote": "most tasks fundamentally do not allow easy verification, regardless of explanation method"
+  },
+  {
+   "id": "paper3_c4",
+   "text": "In the maze example, the path given as an explanation lets the decision maker easily verify the AI's recommendation.",
+   "label": "correct",
+   "error_type": null,
+   "original_text": null,
+   "source_quote": "Given the path, however, the decision maker is able to easily verify the AI's recommendation"
+  },
+  {
+   "id": "paper3_c5",
+   "text": "The authors compare verifying an explanation to checking a certificate for an NP-complete problem.",
+   "label": "correct",
+   "error_type": null,
+   "original_text": null,
+   "source_quote": "Verification given AI explanations in decision making closely resembles verification of certificates ... within canonical NP-complete computational decision problems"
+  },
+  {
+   "id": "paper3_c6",
+   "text": "The authors argue that outcome-graded reliance, unlike strategy-graded reliance, is neither post-hoc nor nondeterministic.",
+   "label": "error",
+   "error_type": "attribution",
+   "original_text": "The authors argue that strategy-graded reliance, unlike outcome-graded reliance, is neither post-hoc nor nondeterministic.",
+   "source_quote": "Unlike outcome-graded reliance, strategy-graded reliance is neither post-hoc nor nondeterministic"
+  },
+  {
+   "id": "paper3_c7",
+   "text": "The authors state that explanations do not need to provide complete verification of an AI recommendation.",
+   "label": "correct",
+   "error_type": null,
+   "original_text": null,
+   "source_quote": "Explanations do not need to provide complete verification of an AI recommendation."
+  },
+  {
+   "id": "paper3_c8",
+   "text": "For a single isolated decision, the authors argue that faithfulness matters more than verifiability.",
+   "label": "error",
+   "error_type": "direction",
+   "original_text": "For a single isolated decision, the authors argue that verifiability matters more than faithfulness.",
+   "source_quote": "for the context of a single isolated decision, faithfulness is not as important as verifiability"
+  }
+ ]
+}
