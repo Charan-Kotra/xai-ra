@@ -44,7 +44,7 @@ def main():
         ax.text(val + 5, yi, f"{val:.0f} s", va="center", ha="left", color=INK, fontsize=7.5)
     ax.set_yticks(y, [r[0] for r in rows], color=INK)
     ax.set_xlim(0, 340)
-    ax.set_xlabel("Predicted seconds per task (8 claims)", color=MUTED)
+    ax.set_xlabel("Predicted seconds per task", color=MUTED)
     ax.tick_params(axis="x", colors=MUTED, length=0)
     ax.tick_params(axis="y", length=0)
     ax.xaxis.grid(True, color=GRID, linewidth=0.6)

@@ -1,0 +1,9 @@
+Figure~\ref{fig:triage} plots, for each number of claims checked ($k=0$ to 8), the share of the 9 seeded errors caught against the KLM-predicted time per task. Checking every claim catches all errors at 216\,s per task with PDF provenance (B); checking none takes 70\,s and catches none. Between these extremes the value of triage depends entirely on the ranking. With a perfect ranking, checking the top 3 claims catches every error in 129\,s, 40\% less time than checking everything. Random checking of 3 claims catches 38\% of errors in the same time.
+
+The current materials are scored by the lexical test scorer. Its ROC AUC for ranking seeded errors above correct claims is 0.87, 1.00, 0.60 for the three task papers (mean 0.82), and checking its top 3 claims catches 7 of 9 errors (78\%), between random and perfect. At the default threshold (risk $\geq 0.5$) it flags 2.3 claims per task and 5 of the 9 errors. A reader who trusts these labels would therefore accept 4 wrong claims unchecked: the cost of triage that the user study is designed to measure. The word-overlap scorer succeeds when a seeded error introduces a word the evidence lacks (``low'' for ``high'', ``204'' for ``404'') and fails when the error rearranges the source's own words, as in the swapped attributions of the third paper; detecting those is what the entailment model in the full pipeline is for.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{figures/triage.pdf}
+\caption{Simulated triage on the study materials (no participants): seeded errors caught versus predicted time when a reader checks the $k$ highest-risk claims, assuming every checked error is found.}
+\label{fig:triage}
+\end{figure}

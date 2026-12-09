@@ -58,6 +58,7 @@ xai-ra/
 ├── analysis/
 │   ├── klm.py                  Keystroke-Level Model predictions per interface
 │   ├── klm_figure.py           KLM figure for the report
+│   ├── simulate_triage.py      model-based simulation: errors caught vs. time for perfect, prototype and random triage
 │   ├── analyze.py              d′, hit/false-alarm rates, time, check allocation, triage cost, tests, figures
 │   └── report_results.py       writes the report's results sections from real data (or marks them pending)
 ├── report/                 Paper-style report (LaTeX): main.tex, refs.bib, figures/, generated/, build.sh
@@ -95,6 +96,9 @@ account of how they chose what to check. At the end: a preference ranking and op
 | Cost of triage | Seeded errors accepted while labeled "Likely supported" (condition C) |
 | KLM vs. observed | Observed time per claim against the model's prediction |
 | Risk-signal AUC | How well the risk score ranks seeded errors above correct claims |
+
+`analysis/simulate_triage.py` runs the same materials without participants: a simulated reader checks the k
+highest-risk claims, and the script reports errors caught against KLM-predicted time (the report's main result so far).
 
 Tests: Friedman across A, B, C (Kendall's W), then Wilcoxon signed-rank with Holm correction.
 
@@ -152,13 +156,14 @@ Open http://localhost:8000, enter the participant number and follow `study/PROTO
 cd ~/Projects/xai-ra && source .venv/bin/activate
 python analysis/klm.py --json analysis/output/klm.json
 python analysis/klm_figure.py
-python analysis/analyze.py
+python analysis/simulate_triage.py
+python analysis/analyze.py              # once results/ holds participant files
 python analysis/report_results.py
 bash report/build.sh               # needs LaTeX; or upload report/ to Overleaf
 ```
 
-`report_results.py` only writes numbers that come from real files; until participant data exists, the report's study
-section says the results are pending.
+`report_results.py` only writes numbers that come from real participant files; until those exist, the report presents
+the user study as designed and ready to run, and its results come from the KLM analysis and the triage simulation.
 
 ## Checking the code
 

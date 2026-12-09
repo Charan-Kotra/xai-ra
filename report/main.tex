@@ -29,7 +29,9 @@ outlines the exact passage in the original PDF, and a skepticism slider lets the
 flagged. We describe the design rationale, grounded in the gulf of evaluation and human information-processing
 limits, and the system's evidence pipeline. A Keystroke-Level Model analysis predicts that checking only flagged
 claims cuts the time of an eight-claim task from 216\,s to 129\,s compared with checking every claim against the PDF,
-which raises the central question of whether that speed costs accuracy.
+which raises the central question of whether that speed costs accuracy. A simulation on the study materials shows
+that the answer depends on the risk ranking: perfect triage catches all seeded errors in that time, random checking
+38\%, and the prototype's current scorer 78\%, while trusting its default labels would leave 4 of 9 errors unchecked.
 \input{generated/abstract_results.tex}
 \end{abstract}
 
@@ -57,7 +59,8 @@ reader. Our contributions are:
 scores its risk with a natural-language-inference (NLI) model and an LLM;
 \item a design rationale connecting the interface to models of human information processing and to Norman's
 design principles;
-\item a Keystroke-Level Model (KLM) analysis that predicts where the interface saves time and what it risks; and
+\item a Keystroke-Level Model (KLM) analysis that predicts where the interface saves time, and a simulation on the
+study materials that shows how much accuracy that saving costs under different risk rankings; and
 \item a within-subjects study design that measures reliance behaviourally, using seeded errors as ground truth,
 rather than through self-report.
 \end{itemize}
@@ -134,7 +137,7 @@ LLM's normalized confidence in the claim.}
 PyMuPDF extracts every word with its bounding box; words are joined into sentences (handling abbreviations,
 initials and hyphenation across line breaks, and stopping at the reference list), and each sentence keeps one box per
 text line it spans, in PDF coordinates. Words are read in the document's block order so that two-column papers do not
-interleave columns. (2)~\emph{Evidence location:} when a claim carries a verified source quotation (as all pilot claims do), the
+interleave columns. (2)~\emph{Evidence location:} when a claim carries a verified source quotation (as all study claims do), the
 sentence containing it is the evidence, so every condition points to the right passage; otherwise the top three
 sentences by embedding similarity (bge-small~\cite{bge2023}) are candidates. (3)~\emph{Source support:} an NLI cross-encoder
 (DeBERTa-v3~\cite{deberta2021}) gives the entailment probability of the claim given the evidence (or, for retrieved
@@ -144,7 +147,7 @@ of its token probabilities, min--max normalized within the paper, is the confide
 $0.7(1-s)+0.3(1-c)$; support carries most of the weight because confidence alone is a weak signal~\cite{vasconcelos2023}.
 Scoring runs as batch jobs on a university GPU cluster. The pipeline also includes an LLM module that drafts claims and
 rewrites some into plausible errors of four types (wrong number, reversed direction, over-generalization, wrong
-attribution); for the pilot materials, claims were instead written by hand from each paper, each paired with a supporting
+attribution); for the study materials, claims were instead written by hand from each paper, each paired with a supporting
 quotation, so that every claim's correctness could be verified against the text.
 
 \paragraph{Interface.} The interface (Figure~\ref{fig:ui}) places the claims on the left and the source PDF,
@@ -175,7 +178,17 @@ homing (H\,=\,0.40\,s) and mental preparation (M\,=\,1.35\,s), plus reading time
 quoted source and finding the passage in the PDF with the browser's find function. In condition C we model checked
 and skipped claims separately, with 3 of 8 claims flagged.
 
-\subsection{Pilot user study}
+\paragraph{Triage simulation.} To ask whether triage's predicted speed costs accuracy before running participants,
+we simulate a reader on the real study materials (no human data). For each task paper and each $k$ from 0 to 8, the
+reader checks the $k$ claims with the highest risk and accepts the rest; checking costs the KLM time of a checked claim
+and skipping that of a skipped claim. We assume every checked error is found and every unchecked error is missed, so
+the result is an upper bound on what a reader could achieve with a given ranking. We compare the prototype's risk
+scores with a perfect ranking (every seeded error above every correct claim) and with random checking.
+
+\subsection{User study design}
+The model-based results bound what triage can achieve; whether people actually use it that way requires a user
+study. We designed and fully instrumented one; running it is the next step of this work.
+
 \paragraph{Design.} A within-subjects design with one independent variable, the interface, at three levels:
 \textbf{A}, sentence citations (a button shows the quoted source sentence, and the unmarked PDF is available);
 \textbf{B}, PDF provenance (``Show in paper'' jumps to and outlines the passage); and \textbf{C}, XAI-RA (B plus risk
@@ -194,7 +207,7 @@ attribution (2). They are written to be plausible: each changes one detail of a 
 \begin{table}[t]\centering\small
 \caption{Examples of seeded errors, one per type, with the statement in the paper they contradict.}
 \label{tab:errors}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.17\columnwidth}>{\raggedright\arraybackslash}p{0.42\columnwidth}>{\raggedright\arraybackslash}p{0.31\columnwidth}@{}}\toprule
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.17\columnwidth}>{\raggedright\arraybackslash}p{0.40\columnwidth}>{\raggedright\arraybackslash}p{0.29\columnwidth}@{}}\toprule
 Type & Seeded claim & What the paper says \\\midrule
 Number & The final sample consisted of 204 responses~\cite{kim2024}. & 404 responses. \\
 Direction & Participants rated the designs that reduced overreliance most \emph{most} favourably~\cite{bucinca2021}. & \ldots\emph{least} favourably. \\
@@ -215,7 +228,7 @@ evidence opens spent on claims that are actually wrong; the cost of triage, the 
 while labeled ``Likely supported''; and observed time per claim against the KLM prediction. We deliberately measure
 behaviour rather than relying on generic workload and usability questionnaires.
 
-\paragraph{Analysis.} Given the small sample, we report descriptive statistics first. Differences across the three
+\paragraph{Analysis.} With a pilot-sized sample (six to nine participants), descriptive statistics come first. Differences across the three
 conditions are tested with Friedman tests (Kendall's $W$ as effect size), followed by Wilcoxon signed-rank tests
 with Holm correction, which we treat as exploratory.
 
@@ -237,10 +250,9 @@ fails to flag would be accepted without inspection.
 \label{fig:klm}
 \end{figure}
 
-\subsection{Risk signal}
-\input{generated/system_results.tex}
+\subsection{Simulated triage}
+\input{generated/simulation_results.tex}
 
-\subsection{Pilot study}
 \input{generated/study_results.tex}
 
 \section{Discussion}
@@ -250,20 +262,27 @@ calibration to it the decisive factors. An interface that shows provenance for e
 situation, where attitudes change but behaviour does not; an interface that tells readers what to skip changes
 behaviour, but can also teach them to stop looking. The skepticism slider and the cost-of-triage measure are designed
 around that tension: the first lets readers buy more safety with more time, and the second quantifies what trusting
-the labels costs.
+the labels costs. The simulation makes the tension concrete. With a perfect ranking, the KLM's 40\% time saving comes
+with no loss of accuracy; with the current scorer, the same time buys 78\% of the errors, and the default threshold
+alone leaves four of nine wrong claims unflagged. A triage interface is therefore only as safe as its ranking and the
+reader's willingness to move the slider, which is why XAI-RA keeps the threshold in the reader's hands and why the
+user study measures unflagged errors accepted as a primary outcome.
 
 \section{Limitations and Future Work}
-The pilot is small and its participants are mostly computer-science students, so its results are suggestive rather
-than conclusive. Seeded errors are written to be plausible but may differ from the errors LLMs make naturally; future
+The evaluation so far is model-based: the KLM predicts expert, error-free time, and the triage simulation assumes a
+checked error is always found, so both are upper bounds on real performance. The user study that tests them with people
+is designed and instrumented but not yet run, and the simulation uses the lexical test scorer because the NLI and LLM
+scores require a GPU batch job. Seeded errors are written to be plausible but may differ from the errors LLMs make naturally; future
 work should evaluate on naturally occurring errors. Only three papers are used, all from one research area. The risk
-weights (0.7/0.3) and the default threshold were not tuned. The KLM predicts expert, error-free performance and models
-reading coarsely. Future work includes a larger study with the full risk pipeline, live scoring of arbitrary papers,
+weights (0.7/0.3) and the default threshold were not tuned, and the KLM models reading coarsely. Future work includes
+running the designed study, first as a six- to nine-person pilot and then at scale with the full risk pipeline, live scoring of arbitrary papers,
 and adaptive thresholds that learn from a reader's past checks.
 
 \section{Conclusion}
 XAI-RA treats verification as an attention-allocation problem: it brings evidence into view with one click and tells
-readers which claims are worth that click. Model-based analysis shows that this is where time can be saved and where
-reliance can go wrong, and our study design measures both directly through seeded errors. The prototype, pipeline,
+readers which claims are worth that click. Model-based analysis shows that this is where time can be saved, and a
+simulation on real materials shows how much accuracy that saving costs under perfect, random and current risk
+rankings. The user study we designed measures both directly through seeded errors. The prototype, pipeline,
 analysis code and study materials are released as open source.
 
 \bibliographystyle{plainnat}

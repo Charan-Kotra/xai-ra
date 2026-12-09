@@ -108,22 +108,23 @@ def main():
     per_block = Path(args.analysis) / "per_block.csv"
     abstract_tex = gen / "abstract_results.tex"
     if not per_block.exists():
-        pending(study_tex, "the pilot user study has not been run yet.")
+        study_tex.write_text("")  # no participant data yet: the report presents the study as planned work
         abstract_tex.write_text(
-            "We also present the protocol of a within-subjects pilot study comparing XAI-RA "
-            "with two baselines; its results are pending.\n"
+            "A within-subjects user study comparing XAI-RA with sentence citations and PDF highlighting is designed, "
+            "instrumented and ready to run.\n"
         )
-        print(f"wrote {sys_tex} and {study_tex} (pending)")
+        print(f"wrote {study_tex} (no participant data: study presented as planned)")
         return
     df = pd.read_csv(per_block)
     n = df["participant"].nunique()
     real = backends == {"hf"}
 
     out = [
+        "\\subsection{User study}\n",
         f"\\paragraph{{Participants.}} {n} participant{'s' if n != 1 else ''} completed all three conditions "
         "(orders "
         + ", ".join(f"{o}$\\times${c}" for o, c in df.groupby("order")["participant"].nunique().items())
-        + "). "
+        + "). ",
     ]
     if not real:
         out.append(
