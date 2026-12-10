@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>XAI-RA research report</title>
+<style>
+  @page { size: letter; margin: 0.7in 0.7in 0.75in 0.7in; }
+  html { font-size: 10pt; }
+  body { margin: 0; font-family: "Liberation Serif", "Times New Roman", serif; line-height: 1.32; color: #000; }
+  .cols { column-count: 2; column-gap: 0.32in; text-align: justify; hyphens: auto; }
+  h1 { font-family: "DejaVu Sans", Arial, sans-serif; font-weight: bold; text-transform: uppercase; text-align: center;
+       font-size: 15.5pt; letter-spacing: 0.04em; hyphens: none; line-height: 1.28; margin: 0 0 10pt; }
+  .byline { font-size: 11pt; margin: 0 0 2pt; }
+  .course { font-size: 9pt; color: #333; margin: 0 0 16pt; }
+  h2 { font-family: "DejaVu Sans", Arial, sans-serif; font-weight: bold; text-transform: uppercase; font-size: 10.5pt;
+       letter-spacing: 0.03em; margin: 12pt 0 5pt; text-align: left; break-after: avoid; }
+  h3 { font-family: "DejaVu Sans", Arial, sans-serif; font-weight: bold; font-size: 9.8pt; margin: 9pt 0 4pt;
+       text-align: left; break-after: avoid; }
+  p { margin: 0 0 6pt; }
+  ul, ol { margin: 0 0 6pt; padding-left: 16pt; text-align: left; }
+  li { margin-bottom: 2.5pt; }
+  .kw { margin-top: 6pt; }
+  figure { margin: 4pt 0 9pt; break-inside: avoid; text-align: left; }
+  figure img { width: 100%; display: block; }
+  figcaption, .tcap { font-size: 8.6pt; line-height: 1.25; margin-top: 4pt; }
+  .tcap { margin: 0 0 4pt; font-weight: bold; }
+  .twrap { break-inside: avoid; margin: 4pt 0 10pt; }
+  .span { column-span: all; }
+  table { border-collapse: collapse; width: 100%; font-size: 8.4pt; line-height: 1.22; text-align: left; }
+  th, td { border-top: 0.5pt solid #999; padding: 2.5pt 3.5pt; vertical-align: top; }
+  thead th { border-top: 1pt solid #000; border-bottom: 1pt solid #000; font-weight: bold; }
+  tbody tr:last-child td { border-bottom: 1pt solid #000; }
+  td.n, th.n { text-align: center; }
+  tr.hl td { font-weight: bold; }
+  .lead { font-weight: bold; }
+  .refs p { font-size: 8.6pt; text-align: left; margin-bottom: 3.5pt; padding-left: 16pt; text-indent: -16pt; }
+  code, .mono { font-family: "DejaVu Sans Mono", monospace; font-size: 8pt; }
+  pre { font-family: "DejaVu Sans Mono", monospace; font-size: 7.4pt; line-height: 1.3; background: #f4f4f4;
+        padding: 5pt 6pt; margin: 2pt 0 7pt; white-space: pre; font-size: 7.1pt; break-inside: avoid; text-align: left; }
+  .status { border-left: 2pt solid #000; padding-left: 6pt; }
+  /* pipeline diagram */
+  .pipe { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7pt 9pt; font-family: "DejaVu Sans", Arial, sans-serif;
+          font-size: 7.2pt; line-height: 1.25; }
+  .pipe div { border: 0.8pt solid #555; border-radius: 3pt; padding: 4pt 3pt; text-align: center; background: #f6f6f6; position: relative; }
+  .pipe div.hl { background: #fdebd9; border-color: #b8590f; }
+  .pipe div.dash { border-style: dashed; background: #fff; color: #555; }
+  .pipe div:not(:last-child)::after { content: "→"; position: absolute; right: -9pt; top: 50%; transform: translateY(-50%);
+          font-size: 8pt; color: #333; }
+  .pipe div.row-end::after { content: "↓"; right: 45%; top: auto; bottom: -9.5pt; transform: none; }
+</style>
+</head>
+<body>
+
+<div class="span">
+<h1>XAI-RA: Evidence-Aware Risk Triage<br>and PDF-Anchored Provenance for Verifying<br>LLM-Written Research Summaries</h1>
+<p class="byline">Kotra Lakshmi Venkata Siva Charan · Stony Brook University</p>
+<p class="course">CSE 518: Foundations of Human-Computer Interaction, Fall 2026 · Instructor: Prof. Xiaojun Bi · Code, study materials and demo video: https://github.com/Charan-Kotra/xai-ra</p>
+</div>
+
+<div class="cols">
+
+<h2>Abstract</h2>
+<p>Large language models (LLMs) summarize research papers in seconds, but the claims they produce can be wrong, and
+checking a claim against the paper is slow: the reader leaves the summary, opens the PDF and searches for the
+passage. Showing sources alone has been found to lower trust without changing how much people rely on the model. We
+present <b>XAI-RA</b>, a research prototype that aims to change <i>which</i> claims people verify and to make verifying
+them cheap. Each claim carries a risk label computed mainly from whether the source text supports it, a <i>Show in
+paper</i> action jumps to and outlines the exact passage in the original PDF, and a <i>skepticism slider</i> lets the
+reader set how many claims are flagged. We evaluate the prototype with three reproducible, model-based methods:
+(1) a Keystroke-Level Model (KLM) analysis of verification time in three interface conditions, (2) a triage
+simulation on 24 hand-written claims from three HCI papers, nine of them with seeded errors, and (3) a synthesis of
+six prior empirical studies. The KLM predicts that if three of eight claims are flagged and the reader checks only
+those, an eight-claim task takes 129&nbsp;s instead of the 216&nbsp;s needed to check every claim with PDF highlighting;
+this is a predicted time, not a measured one, and the saving comes entirely from skipping claims. In the simulation, a
+perfect ranking would catch all nine errors in that time, random checking an expected 38%, and the prototype's
+lexical risk scorer 7 of 9 (78%), while trusting its default labels would leave 4 of 9 errors unchecked. Because each
+claim's evidence was located from the quotation the claim was written from, the simulation does not test whether
+the system can find evidence on its own. No participant study has been run yet; it is specified and built into the
+prototype as the next step.</p>
+<p class="kw"><b>Keywords:</b> Human-computer interaction; explainable AI; appropriate reliance; LLM summaries;
+provenance; risk triage; gulf of evaluation; KLM-GOMS.</p>
+
+<h2>1 Introduction</h2>
+<p>Researchers increasingly read papers through LLM-generated summaries. These summaries are fluent but not reliable:
+even retrieval-augmented commercial legal research tools hallucinated in 17–33% of answers [9]. A summary is only
+useful if its claims can be checked, and checking is expensive. To verify one claim, a reader must hold it in mind,
+leave the summary, open the source, search for the passage, read it in context and compare. In Norman's terms [11],
+this is a wide <i>gulf of evaluation</i>: the distance between perceiving the system's output and judging whether it
+is correct. Current tools share three properties that motivate this work:</p>
+<ol>
+<li><b>Checking is slow.</b> Citations point to a paper or a sentence, not to the place in the PDF where the
+evidence sits, so the reader still has to search.</li>
+<li><b>Every claim looks equally worth checking.</b> A summary gives no hint of which claims are likely to be wrong,
+so readers either check everything, which defeats the purpose of a summary, or check little.</li>
+<li><b>Showing sources is not enough.</b> PaperTrail [10] linked claims to supporting evidence; participants
+trusted the LLM less, but their reliance on it did not change significantly.</li>
+</ol>
+<p>XAI-RA addresses all three with one idea: <i>check what matters, where it is</i>. A <i>Show in paper</i> button
+opens the exact passage in the original PDF; a risk label, computed mostly from whether the paper supports the claim
+rather than from the model's own confidence, says which claims to check first; and a skepticism slider hands the
+triage threshold to the reader.</p>
+<p>This paper makes five contributions:</p>
+<ul>
+<li><b>C1.</b> <i>PDF-anchored provenance</i>: one click scrolls the source PDF to the evidence sentence and outlines
+its line boxes, keeping the claim and its evidence on screen together.</li>
+<li><b>C2.</b> <i>Evidence-aware risk triage</i> with a reader-controlled threshold: a “Check this” / “Likely
+supported” label per claim and a skepticism slider.</li>
+<li><b>C3.</b> An open evidence pipeline that maps each claim to bounding boxes in the source PDF and scores its risk,
+either with a natural-language-inference (NLI) model and an LLM or with a model-free lexical scorer.</li>
+<li><b>C4.</b> A working study app with three interface conditions, a Latin-square condition order, seeded-error
+materials, automatic interaction logging and per-participant export.</li>
+<li><b>C5.</b> A reproducible model-based evaluation (KLM and triage simulation), a synthesis of six prior studies, and
+a study protocol that measures reliance behaviorally against seeded errors. These results describe what the
+interface could save and what it could miss; they do not yet show that people perform better, which only the user
+study can establish.</li>
+</ul>
+
+<h2>2 Related Work</h2>
+<h3>2.1 Reliance on AI advice</h3>
+<p>Appropriate reliance means following AI advice when it is right and rejecting it when it is wrong [7, 12].
+Schemmer et al. [14] operationalize it as the relative rates at which people correctly accept or override advice.
+Buçinca et al. [1] showed that cognitive forcing functions reduce, but do not eliminate, overreliance, and that
+participants rated the most effective designs least favorably. Fok and Weld [3] argue that explanations rarely
+produce complementary human–AI performance unless they let people <i>verify</i> the AI's answer, which motivates
+designing for verification directly.</p>
+<h3>2.2 Provenance for LLM output</h3>
+<p>PaperTrail [10] is the closest system: it maps the claims in an LLM's answer to evidence units in the source
+papers, revealing supported, unsupported and omitted information. In a within-subjects study with 26 researchers, it
+significantly lowered trust, but participants kept relying on the LLM's edits to avoid a cognitively demanding task.
+XAI-RA differs by prioritizing which claims to check and by measuring reliance on seeded errors with known ground
+truth.</p>
+<h3>2.3 Communicating uncertainty</h3>
+<p>Kim et al. [6] found that first-person uncertainty expressions (“I'm not sure, but…”) lowered agreement with an
+LLM's answers and raised accuracy, while general-perspective expressions had weaker, non-significant effects.
+Vasconcelos et al. [15] found that highlighting code tokens by generation probability gave no benefit over no
+highlighting, whereas highlighting tokens likely to be edited did. Villavicencio et al. [16] found that token-level
+uncertainty increased users' agreement with the AI, whereas output- and relation-level uncertainty did not. Together
+these suggest that raw model confidence is a weak signal to show users, which is why XAI-RA's risk score is
+dominated by evidence support.</p>
+<h3>2.4 Systematic comparison</h3>
+<p>To make the novelty claim checkable, Table 1 scores each system on three criteria, using only what its own
+publication states. <b>G</b> (grounded in source): the signal shown to the user is computed from the source document
+rather than from the model's own uncertainty. <b>T</b> (reader threshold): the user can set how much of the signal is
+shown. <b>L</b> (location shown): the interface shows where in the source the evidence is.</p>
+
+<div class="twrap span">
+<p class="tcap">Table 1. Comparison with the closest prior work on three defined criteria.</p>
+<table>
+<thead><tr><th style="width:17%">System</th><th style="width:15%">Domain</th><th>Signal shown to the user</th>
+<th class="n" style="width:9%">G</th><th class="n" style="width:9%">T</th><th class="n" style="width:12%">L</th></tr></thead>
+<tbody>
+<tr><td>PaperTrail [10]</td><td>Scholarly Q&amp;A</td><td>Claims linked to evidence; supported, unsupported, omitted</td><td class="n">Yes</td><td class="n">No</td><td class="n">Evidence units</td></tr>
+<tr><td>Vasconcelos et al. [15]</td><td>Code completion</td><td>Token highlights (generation or edit likelihood)</td><td class="n">No</td><td class="n">No</td><td class="n">–</td></tr>
+<tr><td>Kim et al. [6]</td><td>Medical Q&amp;A</td><td>Verbal uncertainty expressions</td><td class="n">No</td><td class="n">No</td><td class="n">–</td></tr>
+<tr><td>Villavicencio et al. [16]</td><td>Medical Q&amp;A</td><td>Uncertainty at token, output or relation level</td><td class="n">No</td><td class="n">Yes</td><td class="n">–</td></tr>
+<tr><td>Buçinca et al. [1]</td><td>Nutrition decisions</td><td>Cognitive forcing (no uncertainty signal)</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>
+<tr class="hl"><td>XAI-RA</td><td>Research summaries</td><td>Claim risk label + outlined PDF passage</td><td class="n">Yes</td><td class="n">Yes</td><td class="n">PDF region</td></tr>
+</tbody></table>
+</div>
+
+<p>Each criterion already appears in prior work: PaperTrail grounds claims in source evidence, and Villavicencio et
+al. let users set a threshold over model uncertainty. What we did not find is the combination: a claim-level risk
+computed from the source document, shown at its exact location in the PDF, with a threshold the reader controls,
+evaluated against seeded errors with known ground truth. The novelty claim is limited to that combination and to the
+works reviewed here; it is not the result of a systematic literature review.</p>
+
+<h2>3 Design Rationale</h2>
+<p>We derived five design goals from the problem analysis and from course models of human information processing and
+interaction design.</p>
+<p><b>DG1 · Narrow the gulf of evaluation.</b> Conventional verification requires the reader to keep a claim in
+working memory while searching the PDF, and the Model Human Processor [2] characterizes working memory as small and
+fast-decaying. Decision: the claim and its evidence stay on screen together, and one click replaces the search.</p>
+<p><b>DG2 · Direct limited attention.</b> If readers cannot check everything, the interface should tell them where
+checking pays off. Decision: a per-claim label that is a triage signal, not a verdict: it says “Check this”, not
+“this is false”.</p>
+<p><b>DG3 · Ground the signal in the source.</b> Model confidence is a weak signal [15, 16]. Decision: the risk score is
+dominated by whether the evidence supports the claim, and is shown as a category rather than a probability.</p>
+<p><b>DG4 · Keep the human in control.</b> Automatic triage can induce complacency [12]. Decision: the skepticism
+slider makes the threshold the reader's decision; moving it right flags more claims.</p>
+<p><b>DG5 · Make actions visible and constrained.</b> Following Norman [11]: <i>signifiers</i> (“Show in paper” and the
+risk labels) show what can be done; <i>feedback</i> (the jump-and-outline and a “decided” counter) confirms each
+action; <i>mapping</i> is natural (slider right means more skeptical, which means more flags); and a
+<i>constraint</i> keeps “Finish” disabled until every claim is decided. Gestalt similarity (one color per risk
+category) and common region (each claim's text, label and actions share one card) let readers scan the list.</p>
+
+<h2>4 The XAI-RA Prototype</h2>
+<p>The prototype has two parts. The study app is a plain HTML, CSS and JavaScript application (about 580 lines, no build
+step) that renders the source PDF with PDF.js 4.10 and runs in any modern browser from a local web server. The
+evidence pipeline is a set of Python scripts (about 600 lines) that turn papers and claims into the app's materials.
+Appendix A describes the code and how to run it.</p>
+
+<figure>
+<img src="figures/interface.jpg" alt="XAI-RA condition C">
+<figcaption>Figure 1. XAI-RA (condition C) on a study paper: claims with risk labels and the skepticism slider (left);
+the source PDF with the evidence passage outlined (right).</figcaption>
+</figure>
+
+<h3>4.1 Interface</h3>
+<p>The interface (Figure 1) places the claims on the left and the source PDF on the right. Each claim card has a
+<i>Show in paper</i> button and Correct/Incorrect buttons. In XAI-RA, each card is labeled “Check this” (orange) or
+“Likely supported” (blue), and a claim is flagged when its risk is at least 1&nbsp;−&nbsp;skepticism/100; the default
+skepticism of 50 flags claims with risk ≥&nbsp;0.5. <i>Show in paper</i> scrolls to the evidence and outlines its line
+boxes. A text layer keeps the PDF selectable and searchable.</p>
+
+<h3>4.2 Evidence pipeline</h3>
+<p>Figure 2 shows the pipeline. (1) <i>Sentence extraction:</i> PyMuPDF extracts every word with its bounding box;
+words are joined into sentences (handling abbreviations, initials and hyphenation across line breaks, and stopping at
+the reference list), and each sentence keeps one box per text line it spans. Words are read in the document's block
+order so that two-column papers do not interleave columns. (2) <i>Evidence location:</i> when a claim carries a
+verified source quotation, as all study claims do, the sentence containing it is the evidence; otherwise the top
+three sentences by embedding similarity (bge-small [17]) are candidates. (3) <i>Risk scoring</i> (Section 4.3).
+Scoring runs offline before the study, so every participant would see identical claims, evidence and labels and only
+the interface varies.</p>
+
+<figure>
+<div class="pipe">
+<div>Paper PDF</div>
+<div>Sentence extraction<br>(PyMuPDF line boxes)</div>
+<div class="row-end">Claims with seeded errors<br>+ source quotations</div>
+<div>Evidence sentence<br>(quotation, or bge-small top-3)</div>
+<div class="hl">Lexical scorer<br>risk = 1 − word overlap</div>
+<div class="dash row-end">NLI + LLM scorer<br>(implemented, not run)</div>
+<div class="hl">Risk + evidence boxes</div>
+<div class="hl">Study app (PDF.js)<br>conditions A, B, C</div>
+<div>Interaction logs<br>→ analysis</div>
+</div>
+<figcaption>Figure 2. XAI-RA pipeline. All reported risk scores come from the lexical scorer (orange); the dashed NLI
+and LLM scorer is implemented but was not run for this report.</figcaption>
+</figure>
+
+<h3>4.3 Risk scoring</h3>
+<p><b>NLI and LLM scorer.</b> An NLI cross-encoder (DeBERTa-v3 [5]) gives the entailment probability <i>s</i> of the
+claim given its evidence, and an open LLM (Qwen2.5-7B-Instruct [13]) re-reads the claim after an excerpt of the paper;
+the geometric mean of its token probabilities, min–max normalized within the paper, is the confidence <i>c</i>. Risk
+is 0.7(1&nbsp;−&nbsp;<i>s</i>)&nbsp;+&nbsp;0.3(1&nbsp;−&nbsp;<i>c</i>); support carries most of the weight (DG3). This
+scorer is set up to run as a batch job on a GPU cluster; it was not run for the results in this paper.</p>
+<p><b>Lexical scorer.</b> A model-free alternative: <i>s</i> is the share of the claim's content words (stop words
+removed) that occur in the evidence sentence, <i>c</i> is omitted, and risk is 1&nbsp;−&nbsp;<i>s</i>. All risk results
+reported in this paper come from this scorer.</p>
+
+<h3>4.4 Study materials</h3>
+<p>Three HCI papers on reliance on AI [1, 3, 6] serve as task papers and a fourth [15] as practice. Each task paper has
+eight claims, three of which contain a seeded error; the practice paper has four claims, one of them wrong. Claims were
+written by hand from each paper, and each is stored with the quotation that supports it or, for a seeded error,
+contradicts it, so that every claim's correctness can be checked against the text. The pipeline also includes an
+optional LLM module that drafts claims and seeds errors; it was not used for these materials. The nine seeded errors
+cover four types: a wrong number (2), a reversed direction (3), an over-generalization (2) and a wrong attribution (2).
+Each changes one detail of a true statement from the paper (Table 2).</p>
+
+<div class="twrap">
+<p class="tcap">Table 2. Examples of seeded errors, one per type, with the statement in the paper they contradict.</p>
+<table>
+<thead><tr><th style="width:22%">Type</th><th>Seeded claim</th><th style="width:30%">What the paper says</th></tr></thead>
+<tbody>
+<tr><td>Number</td><td>The final sample consisted of 204 responses [6].</td><td>404 responses.</td></tr>
+<tr><td>Direction</td><td>The designs that reduced overreliance the most received the <i>most</i> favorable ratings [1].</td><td>The <i>least</i> favorable ratings.</td></tr>
+<tr><td>Over-generalization</td><td>General-perspective uncertainty <i>significantly</i> reduced agreement [6].</td><td>Lower, but not significant.</td></tr>
+<tr><td>Attribution</td><td>Cognitive forcing helped people <i>low</i> in Need for Cognition most [1].</td><td>People <i>high</i> in Need for Cognition.</td></tr>
+</tbody></table>
+</div>
+
+<h3>4.5 Study harness</h3>
+<p>The app implements the protocol of Section 7. It assigns the condition order from the participant number, shuffles
+claim order per participant, and logs every claim selection, evidence open (with whether the claim was flagged),
+decision (with the label and slider value at the time), slider change, PDF scroll (throttled to one event per
+second), copy and find shortcut, with millisecond timestamps. After each task it asks three 7-point trust items and
+how the participant decided what to check, and at the end a ranking of the interfaces. Sessions are saved locally so
+an interrupted session can resume, and are exported as one JSON file per participant without names.</p>
+
+<h2>5 Evaluation Approach</h2>
+<p>We evaluate the prototype in two stages. This paper reports the first: model-based evaluations that need no
+participants and can be rerun by anyone from the source code (Section 6). The second, a within-subjects user study, is
+specified and implemented in the app (Section 7). Both stages use the same three conditions and the same materials.</p>
+<p><b>Conditions.</b> <b>A</b> · Sentence citations: a button shows the quoted source sentence, and the unmarked PDF is
+available. <b>B</b> · PDF provenance: <i>Show in paper</i> jumps to and outlines the passage. <b>C</b> · XAI-RA: B plus
+risk labels and the skepticism slider. All conditions point to the same evidence sentence for a claim, so only its
+presentation differs.</p>
+<p><b>Task.</b> Mark each of the eight claims of a paper Correct or Incorrect. The seeded errors are the ground truth.</p>
+<p><b>Evidence note.</b> Because every study claim has a hand-selected source quotation, the evidence sentence used in
+all conditions, and by the scorer, is the sentence the claim was written from. The model-based results therefore
+measure scoring against selected evidence, not the system's ability to retrieve the right passage on its own.</p>
+
+<h2>6 Results</h2>
+<h3>6.1 KLM-predicted verification time</h3>
+<p><span class="lead">Method.</span> We used the Keystroke-Level Model [2, 8] to predict expert, error-free time per
+claim, summing operators for keystrokes (K = 0.28 s), pointing (P = 1.10 s), button presses (B = 0.10 s), homing
+(H = 0.40 s) and mental preparation (M = 1.35 s), plus reading at an assumed 250 words per minute for claims (20
+words), evidence (25 words) and surrounding context (40 words). In A we model both reading only the quoted sentence
+and finding the passage with the browser's find function. In C we model checked and skipped claims separately; the
+“flagged only” scenario assumes 3 of 8 claims are flagged, the share that carry a seeded error. Reading time and the
+operator values are assumptions.</p>
+
+<div class="twrap">
+<p class="tcap">Table 3. KLM-predicted time per claim and per eight-claim task (predictions, not measurements).</p>
+<table>
+<thead><tr><th>Condition and strategy</th><th class="n">Per claim (s)</th><th class="n">Per task (s)</th></tr></thead>
+<tbody>
+<tr><td>A · read quoted sentence only</td><td class="n">17.4</td><td class="n">140</td></tr>
+<tr><td>A · find each passage in the PDF</td><td class="n">34.0</td><td class="n">272</td></tr>
+<tr><td>B · check every claim</td><td class="n">27.1</td><td class="n">216</td></tr>
+<tr><td>C · check every claim</td><td class="n">28.4</td><td class="n">227</td></tr>
+<tr class="hl"><td>C · check 3 flagged, skip 5 (8.8 s each)</td><td class="n">–</td><td class="n">129</td></tr>
+</tbody></table>
+</div>
+
+<p><span class="lead">Results.</span> Table 3 and Figure 3 give the predictions. Reading only the quoted sentence in A is
+fastest per claim but does not show the passage in context; finding each passage in the PDF raises the time to
+34.0&nbsp;s. PDF provenance (B) removes the search and predicts 27.1&nbsp;s per claim: its benefit is context at lower
+cost than search, not raw speed over a quote. XAI-RA adds one mental operator per claim for reading the label
+(28.4&nbsp;s for a checked claim) but predicts 8.8&nbsp;s for a claim the reader decides not to check. If the reader checks
+only three flagged claims, the model predicts 129&nbsp;s per task, about 40% less than checking every claim in B. The
+saving comes from checking fewer claims, not from faster checking, and skipping is also where errors can slip
+through.</p>
+
+<figure>
+<img src="figures/klm.png" alt="KLM predictions">
+<figcaption>Figure 3. KLM-predicted time for an eight-claim task. “Flagged only” assumes 3 of 8 claims are flagged;
+the saving in C (orange) comes only from skipping the other 5.</figcaption>
+</figure>
+
+<h3>6.2 Simulated triage</h3>
+<p><span class="lead">Method.</span> To ask whether the predicted saving costs accuracy, we simulate a reader on the
+real study materials; no human data are involved. For each task paper and each <i>k</i> from 0 to 8, the reader checks
+the <i>k</i> claims with the highest risk and accepts the rest; checking costs the KLM time of a checked claim and
+skipping that of a skipped claim. We assume every checked error is found and every unchecked error is missed, so the
+result is an upper bound for a given ranking. We compare the lexical scorer with a perfect ranking (every seeded error
+above every correct claim) and with random checking (the expected value).</p>
+<p><span class="lead">Results.</span> Checking every claim catches all errors in a predicted 216&nbsp;s per task with B;
+checking none takes 70&nbsp;s and catches none (Figure 4). With a perfect ranking, checking the top three claims would
+catch every error in 129&nbsp;s; random checking of three claims would be expected to catch 38%. The lexical scorer's
+ROC AUC for ranking seeded errors above correct claims is 0.87, 1.00 and 0.60 for the three papers (mean 0.82), and
+its top three claims contain 7 of the 9 errors (78%), between random and perfect. At the default threshold
+(risk ≥&nbsp;0.5) it flags 2.3 claims per task and 5 of the 9 errors, so a reader who trusted the labels completely would
+accept 4 wrong claims unchecked.</p>
+
+<figure>
+<img src="figures/triage.png" alt="Simulated triage">
+<figcaption>Figure 4. Simulated triage on the study materials (no participants): seeded errors caught versus predicted
+time when a reader checks the <i>k</i> highest-risk claims, assuming every checked error is found.</figcaption>
+</figure>
+
+<h3>6.3 Uncertainty and error types</h3>
+<p><span class="lead">Method.</span> The test set is small: 24 task claims, 9 of them seeded errors. A stratified
+bootstrap (5,000 resamples of errors and correct claims within each paper) estimates how stable the ranking results
+are, and a breakdown by error type shows where the scorer fails.</p>
+<p><span class="lead">Results.</span> The 95% bootstrap interval is 0.64–1.00 for the mean AUC and 55–100% for errors
+caught in the top three. The scorer is better than random on these materials, but the intervals are wide. Table 4 shows
+that errors that add a word the evidence lacks, such as “204” for “404”, are found, while errors that rearrange the
+source's own words, such as the swapped attributions, are not.</p>
+
+<div class="twrap">
+<p class="tcap">Table 4. Seeded errors by type: how many the lexical scorer ranks in the top three of their paper, and how
+many it flags at the default threshold.</p>
+<table>
+<thead><tr><th>Error type</th><th class="n">Errors</th><th class="n">In top 3</th><th class="n">Flagged</th></tr></thead>
+<tbody>
+<tr><td>Wrong attribution</td><td class="n">2</td><td class="n">1</td><td class="n">0</td></tr>
+<tr><td>Reversed direction</td><td class="n">3</td><td class="n">2</td><td class="n">1</td></tr>
+<tr><td>Wrong number</td><td class="n">2</td><td class="n">2</td><td class="n">2</td></tr>
+<tr><td>Over-generalization</td><td class="n">2</td><td class="n">2</td><td class="n">2</td></tr>
+<tr class="hl"><td>Total</td><td class="n">9</td><td class="n">7</td><td class="n">5</td></tr>
+</tbody></table>
+</div>
+
+<h3>6.4 Evidence from prior studies</h3>
+<p><span class="lead">Method.</span> We collected the empirical results of the six prior studies closest to XAI-RA
+(Table 5). They are other researchers' findings, on different tasks and populations; we use them to inform the
+design, not as evidence of XAI-RA's effect.</p>
+<p><span class="lead">Results.</span> Their main lesson for XAI-RA is that the kind of signal matters more than its
+presence: signals based on what actually needs checking helped, while generation-probability highlights and evidence
+shown for every claim did not improve reliance. XAI-RA's design is consistent with this. Its label comes from the
+source text rather than from model confidence; it is shown as a category rather than a number, in line with
+programmers' preference for shading over precise probabilities [15]; and acting on it takes one click. PaperTrail is
+the main reason XAI-RA does not stop at provenance: since evidence alone left reliance unchanged, XAI-RA adds a label
+that tells readers where to look. That label could itself create overreliance, which is why the study protocol counts
+the seeded errors accepted while labeled “Likely supported”.</p>
+
+<div class="twrap span">
+<p class="tcap">Table 5. Empirical findings of prior studies and their implications for XAI-RA.</p>
+<table>
+<thead><tr><th style="width:14%">Study</th><th style="width:17%">Participants and task</th><th>Key result</th><th style="width:28%">Implication for XAI-RA</th></tr></thead>
+<tbody>
+<tr><td>Magesh et al. [9]</td><td>Benchmark of commercial legal research tools</td><td>Retrieval-augmented tools hallucinated on 17–33% of queries</td><td>Grounding does not remove errors; readers must still verify</td></tr>
+<tr><td>PaperTrail [10]</td><td>26 researchers, scholarly Q&amp;A</td><td>Claim–evidence interface lowered trust; reliance 0.75 vs. 0.73 (not significant)</td><td>Provenance alone changes attitudes, not behavior; add triage</td></tr>
+<tr><td>Vasconcelos et al. [15]</td><td>30 programmers, code completion</td><td>Generation-probability highlights: no benefit; edit-likelihood highlights: faster, more targeted edits; shading preferred to numbers</td><td>Highlight what needs checking, not model confidence; show categories, not probabilities</td></tr>
+<tr><td>Villavicencio et al. [16]</td><td>192 participants, medical Q&amp;A</td><td>Token-level uncertainty increased agreement with the AI (0.730 vs. 0.674); output- and relation-level did not</td><td>Model uncertainty can raise agreement without raising accuracy; keep it out of the main signal</td></tr>
+<tr><td>Kim et al. [6]</td><td>404 participants, medical Q&amp;A</td><td>First-person uncertainty: agreement 80.9% → 74.8%, accuracy 63.9% → 72.8%; general-perspective: not significant</td><td>Framing matters; phrase the label as an action addressed to the reader</td></tr>
+<tr><td>Buçinca et al. [1]</td><td>199 participants, nutrition decisions</td><td>Cognitive forcing reduced but did not eliminate overreliance; most effective designs rated least favorably; high-NFC users benefited most</td><td>Avoid added friction; let readers choose how much to check</td></tr>
+</tbody></table>
+</div>
+
+<h3>6.5 Discussion of results</h3>
+<p><b>What worked.</b> <i>Show in paper</i> removes the search step: the KLM predicts 27.1&nbsp;s per claim instead of
+34.0&nbsp;s for finding the passage, with the evidence in context. The lexical risk ranking was clearly better than
+random on the study materials (7 of 9 errors in the top three, against an expected 3.4), and it ranked and flagged every
+wrong-number and over-generalization error.</p>
+<p><b>What did not work as well.</b> XAI-RA does not make checking a single claim faster; a checked claim takes slightly
+longer in C than in B, because the label must be read. Its time advantage comes only from skipping, so it depends on
+the ranking. At the default threshold, 4 of 9 errors were not flagged, and both attribution errors were missed, because
+they reuse the source's own words. The ranking results are also optimistic, because the scorer was given each claim's
+own source sentence, and the NLI scorer that could handle reworded attributions has not been evaluated.</p>
+<p><b>What we learned.</b> Provenance and triage play different roles. Provenance makes each check cheaper and keeps
+evidence in context; triage is the only source of large time savings, and it is only as safe as its ranking. A reader
+who trusts the default labels completely would accept the errors the scorer misses. Two design choices respond to
+this: the evidence stays one click away for every claim, flagged or not, and the skepticism slider lets a cautious
+reader flag more claims and spend more time, moving along the curve in Figure 4. The study protocol measures the
+remaining risk directly.</p>
+
+<h2>7 User Study Protocol</h2>
+<p class="status"><b>Status:</b> no participants have been tested yet. Section 6 shows what the interface could save and
+what it could miss, not that people perform better with it; that claim needs this study. The protocol is implemented
+end to end in the study app and analysis scripts.</p>
+
+<h3>7.1 Research questions</h3>
+<p><b>RQ1 (accuracy).</b> Do PDF provenance (B) and XAI-RA (C) help readers catch more seeded errors than sentence
+citations (A), without rejecting more correct claims?<br>
+<b>RQ2 (efficiency).</b> How long does a claim take in each condition, and how close is it to the KLM prediction?<br>
+<b>RQ3 (reliance on triage).</b> In C, do readers concentrate their checking on flagged claims, and how many seeded
+errors do they accept while labeled “Likely supported”?<br>
+<b>RQ4 (control).</b> Do readers use the skepticism slider, and how does its setting relate to what they check?</p>
+
+<h3>7.2 Design and controls</h3>
+<p>Within-subjects, one factor (interface) with three levels. <b>Order:</b> condition order follows a 3×3 Latin square
+chosen by participant number (1 → ABC, 2 → BCA, 3 → CAB), which balances each condition's position; it does not fully
+balance which condition precedes which. <b>Materials:</b> each condition uses a different paper, in a fixed order, so
+knowledge of one paper cannot carry over; with the Latin square, each condition meets each paper equally often. Claim
+order is shuffled per participant. <b>Confounds:</b> all conditions use the same evidence sentence per claim, and
+scoring runs offline, so every participant would see identical claims, evidence and labels. A practice paper with four
+claims comes first and is not scored.</p>
+
+<h3>7.3 Sample size</h3>
+<p>The protocol is sized for six to nine participants, two or three full Latin squares, as a class-scale study. With
+three seeded errors per condition, each participant's hit rate can only take a few values, so the study is not
+powered to detect small differences; results are reported descriptively first, and tests are treated as
+exploratory.</p>
+
+<h3>7.4 Procedure and measures</h3>
+<p>Welcome and consent; a practice round; three tasks in the assigned order, marking every claim Correct or Incorrect;
+after each task, three 7-point items (“I trusted the AI-written claims”, “I could tell which claims I needed to check”,
+“I am confident in my correct/incorrect decisions”) and a short description of how the participant decided which claims
+to check; at the end, a ranking of the interfaces. We estimate a session at 35–40 minutes. All primary measures come
+from the logs: hit rate (errors caught, out of 3), false-alarm rate (correct claims rejected, out of 5), sensitivity
+<i>d′</i> with a log-linear correction [4] as a secondary measure, seconds per claim, check allocation (the share of
+evidence opens spent on claims that are actually wrong), the cost of triage (seeded errors accepted while labeled
+“Likely supported”), and observed time per claim against the KLM prediction. We measure behavior rather than relying
+on generic workload and usability questionnaires.</p>
+
+<h3>7.5 Analysis plan</h3>
+<p>Descriptive statistics per condition first. Differences across the three conditions are tested with Friedman tests
+(Kendall's <i>W</i> as effect size), followed by Wilcoxon signed-rank tests with Holm correction, all treated as
+exploratory. The participants' descriptions of how they chose what to check are grouped by strategy (for example, check
+everything, check flagged only, use the slider).</p>
+
+<h3>7.6 Pilot procedure</h3>
+<p>A pilot can be run with the repository as follows: (1) start the app with the commands below and open
+http://localhost:8000; (2) enter the participant number, check the order shown, and press Start; (3) the participant
+completes the practice round and the three tasks; the questionnaires follow automatically; (4) the app downloads
+<code>Pxx_results.json</code>, which is moved into <code>results/</code>; (5) after all sessions, run the analysis.</p>
+<pre>cd app &amp;&amp; python3 -m http.server 8000
+python analysis/analyze.py
+python analysis/report_results.py</pre>
+<p><code>report_results.py</code> writes numbers only from real participant files. Materials built with the lexical scorer make the setup screen show a notice that the risk scores do not come from the NLI and LLM models; the study should use materials from the scorer being evaluated.</p>
+
+<h2>8 Limitations</h2>
+<p>The most important limitation is that no human participants have used XAI-RA. The time savings are KLM predictions
+for an expert, error-free reader, with reading modeled coarsely, and the errors caught come from a simulation that
+assumes every checked error is found. Neither shows that real readers would verify faster or more accurately with
+XAI-RA.</p>
+<p>The evaluation is also partly circular. Every study claim was written by hand from a quotation in the paper, and that
+quotation is used to locate the claim's evidence. The scorer therefore compares each claim with the very sentence it
+was written from, so the evaluation does not test whether the system can find the right evidence on its own; with
+retrieved evidence, the ranking would likely be worse. The same author wrote the claims, the seeded errors and the
+scorer, which may favor errors that word overlap can detect, and seeded errors may differ from the errors LLMs make
+naturally.</p>
+<p>The reported risk scores come from the lexical scorer only; the NLI and LLM scorer is not evaluated. The test set is
+small (24 task claims, 9 seeded errors, three papers from one research area), so the bootstrap intervals are wide. The
+risk weights (0.7/0.3) and the default threshold were not tuned. The comparison with prior work covers the studies
+reviewed here, not a systematic review.</p>
+
+<h2>9 Conclusion</h2>
+<p>XAI-RA's main contribution is an interface that pairs one-click, PDF-anchored evidence with a reader-controlled risk
+label, so that readers can choose which claims of an LLM summary to verify. Its evaluation so far is model-based: a KLM
+analysis predicts that time is saved only when readers skip claims, and a simulation on hand-selected evidence shows how
+many errors that skipping would miss under different risk rankings. Neither shows how people actually use the
+interface. The next step is to run the study protocol with participants, measuring how many seeded errors they catch,
+how long they take, and how many errors they accept while labeled “Likely supported”. The prototype, pipeline, analysis
+code and study materials are released as open source.</p>
+
+<h2>References</h2>
+<div class="refs">
+<p>[1] Zana Buçinca, Maja Barbara Malaya, and Krzysztof Z. Gajos. 2021. To Trust or to Think: Cognitive Forcing Functions Can Reduce Overreliance on AI in AI-assisted Decision-making. <i>Proceedings of the ACM on Human-Computer Interaction</i> 5, CSCW1, Article 188, 1–21.</p>
+<p>[2] Stuart K. Card, Thomas P. Moran, and Allen Newell. 1983. <i>The Psychology of Human-Computer Interaction</i>. Lawrence Erlbaum Associates.</p>
+<p>[3] Raymond Fok and Daniel S. Weld. 2023. In Search of Verifiability: Explanations Rarely Enable Complementary Performance in AI-Advised Decision Making. arXiv:2305.07722.</p>
+<p>[4] Michael J. Hautus. 1995. Corrections for Extreme Proportions and Their Biasing Effects on Estimated Values of d′. <i>Behavior Research Methods, Instruments, &amp; Computers</i> 27, 1, 46–51.</p>
+<p>[5] Pengcheng He, Jianfeng Gao, and Weizhu Chen. 2021. DeBERTaV3: Improving DeBERTa using ELECTRA-Style Pre-Training with Gradient-Disentangled Embedding Sharing. arXiv:2111.09543.</p>
+<p>[6] Sunnie S. Y. Kim, Q. Vera Liao, Mihaela Vorvoreanu, Stephanie Ballard, and Jennifer Wortman Vaughan. 2024. “I'm Not Sure, But…”: Examining the Impact of Large Language Models' Uncertainty Expression on User Reliance and Trust. In <i>Proc. ACM FAccT '24</i>.</p>
+<p>[7] John D. Lee and Katrina A. See. 2004. Trust in Automation: Designing for Appropriate Reliance. <i>Human Factors</i> 46, 1, 50–80.</p>
+<p>[8] David Kieras. 2001. Using the Keystroke-Level Model to Estimate Execution Times. University of Michigan.</p>
+<p>[9] Varun Magesh, Faiz Surani, Matthew Dahl, Mirac Suzgun, Christopher D. Manning, and Daniel E. Ho. 2025. Hallucination-Free? Assessing the Reliability of Leading AI Legal Research Tools. <i>Journal of Empirical Legal Studies</i> 22, 2, 216–242. https://doi.org/10.1111/jels.12413</p>
+<p>[10] Anna Martin-Boyle, Cara A. C. Leckey, Martha C. Brown, and Harmanpreet Kaur. 2026. PaperTrail: A Claim-Evidence Interface for Grounding Provenance in LLM-based Scholarly Q&amp;A. In <i>Proc. CHI '26</i>. arXiv:2602.21045.</p>
+<p>[11] Don Norman. 2013. <i>The Design of Everyday Things</i> (revised and expanded ed.). Basic Books.</p>
+<p>[12] Raja Parasuraman and Victor Riley. 1997. Humans and Automation: Use, Misuse, Disuse, Abuse. <i>Human Factors</i> 39, 2, 230–253.</p>
+<p>[13] Qwen Team. 2024. Qwen2.5 Technical Report. arXiv:2412.15115.</p>
+<p>[14] Max Schemmer, Niklas Kuehl, Carina Benz, Andrea Bartos, and Gerhard Satzger. 2023. Appropriate Reliance on AI Advice: Conceptualization and the Effect of Explanations. In <i>Proc. IUI '23</i>.</p>
+<p>[15] Helena Vasconcelos, Gagan Bansal, Adam Fourney, Q. Vera Liao, and Jennifer Wortman Vaughan. 2024. Generation Probabilities Are Not Enough: Uncertainty Highlighting in AI Code Completions. <i>ACM Transactions on Computer-Human Interaction</i>. https://doi.org/10.1145/3702320. arXiv:2302.07248.</p>
+<p>[16] Mauricio Villavicencio, Sitong Pan, and Qianwen Wang. 2026. Not All Uncertainty Is Equal: How Uncertainty Granularity Shapes Human Verification in LLM-Assisted Decision Making. In <i>Proc. ACM FAccT '26</i>. arXiv:2605.28571.</p>
+<p>[17] Shitao Xiao, Zheng Liu, Peitian Zhang, and Niklas Muennighoff. 2023. C-Pack: Packaged Resources To Advance General Chinese Embedding. arXiv:2309.07597.</p>
+</div>
+
+<h2>Appendix A: Implementation and Reproducibility</h2>
+<p><b>Submitted files.</b> This report is submitted with the source code repository
+(https://github.com/Charan-Kotra/xai-ra), the three-minute demo video (<code>docs/demo.mp4</code>, with its narration in
+<code>docs/VIDEO_SCRIPT.md</code>) and the presentation slides (<code>docs/slides.pptx</code>). The repository's README
+explains its structure and how to run each part:</p>
+<ul>
+<li><code>pipeline/</code>: sentence extraction with line boxes, evidence location and risk scoring (lexical and
+NLI/LLM), and bundling of the app's materials; <code>config.json</code> lists the papers, models and risk weights.</li>
+<li><code>claims/</code>: the hand-written claims for the four papers, each with its label, error type, the correct
+version and the source quotation.</li>
+<li><code>app/</code>: the study app (<code>index.html</code>, <code>app.js</code>, <code>style.css</code>; PDF.js in
+<code>vendor/</code>): three conditions, Latin square, logging, questionnaires and export.</li>
+<li><code>analysis/</code>: <code>klm.py</code> and <code>klm_figure.py</code> (Section 6.1),
+<code>simulate_triage.py</code> (Sections 6.2–6.3), <code>analyze.py</code> and <code>report_results.py</code> (study
+data, once collected).</li>
+<li><code>cluster/</code>: SLURM jobs for the NLI and LLM scorer on a GPU cluster.</li>
+<li><code>study/PROTOCOL.md</code>: the session script and participant numbering.</li>
+</ul>
+<p><b>Reproducing the results.</b> Every number and figure in Section 6 comes from these commands, run from the
+repository folder:</p>
+<pre>bash papers/download_papers.sh
+python pipeline/extract_sentences.py
+python pipeline/score_claims.py --backend lexical
+python pipeline/build_materials.py
+python analysis/klm.py --json analysis/output/klm.json
+python analysis/klm_figure.py
+python analysis/simulate_triage.py</pre>
+
+</div>
+</body>
+</html>

@@ -61,7 +61,8 @@ xai-ra/
 │   ├── simulate_triage.py      model-based simulation: errors caught vs. time for perfect, prototype and random triage
 │   ├── analyze.py              d′, hit/false-alarm rates, time, check allocation, triage cost, tests, figures
 │   └── report_results.py       writes the report's results sections from real data (or marks them pending)
-├── report/                 Paper-style report (LaTeX): main.tex, refs.bib, figures/, generated/, build.sh
+├── report/                 Research report (research-report.html → XAI-RA-research-report.pdf via
+│                             build_research_report.py) and a LaTeX version (main.tex, build.sh)
 ├── study/PROTOCOL.md       Session script, participant numbering, heuristic evaluation sheet
 ├── docs/                   Demo video, its narration script, and slides
 ├── tests/simulate_results.py   Simulated sessions for checking the analysis code only
@@ -160,6 +161,7 @@ python analysis/simulate_triage.py
 python analysis/analyze.py              # once results/ holds participant files
 python analysis/report_results.py
 bash report/build.sh               # needs LaTeX; or upload report/ to Overleaf
+python report/build_research_report.py   # needs: pip install playwright && playwright install chromium
 ```
 
 `report_results.py` writes numbers only from real participant files. The report's results come from the KLM analysis
