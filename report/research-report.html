@@ -58,45 +58,48 @@
 <div class="cols">
 
 <h2>Abstract</h2>
-<p>Large language models (LLMs) summarize research papers in seconds, but the claims they produce can be wrong, and
-checking a claim against the paper is slow: the reader leaves the summary, opens the PDF and searches for the
-passage. Showing sources alone has been found to lower trust without changing how much people rely on the model. We
-present <b>XAI-RA</b>, a research prototype that aims to change <i>which</i> claims people verify and to make verifying
-them cheap. Each claim carries a risk label computed mainly from whether the source text supports it, a <i>Show in
-paper</i> action jumps to and outlines the exact passage in the original PDF, and a <i>skepticism slider</i> lets the
-reader set how many claims are flagged. We evaluate the prototype with three reproducible, model-based methods:
-(1) a Keystroke-Level Model (KLM) analysis of verification time in three interface conditions, (2) a triage
-simulation on 24 hand-written claims from three HCI papers, nine of them with seeded errors, and (3) a synthesis of
-six prior empirical studies. The KLM predicts that if three of eight claims are flagged and the reader checks only
-those, an eight-claim task takes 129&nbsp;s instead of the 216&nbsp;s needed to check every claim with PDF highlighting;
-this is a predicted time, not a measured one, and the saving comes entirely from skipping claims. In the simulation, a
-perfect ranking would catch all nine errors when checking the three highest-risk claims of each paper; with the same
-three checks, random checking would catch an expected 38% and the prototype's lexical risk scorer 7 of 9 (78%), while trusting its default labels would leave 4 of 9 errors unchecked. Because each
-claim's evidence was located from the quotation the claim was written from, the simulation does not test whether
-the system can find evidence on its own. No participant study has been run yet; it is specified and built into the
-prototype as the next step.</p>
+<p>Large language models (LLMs) are able to generate summaries of research papers in seconds. However, the generated
+claims may be incorrect and the process of validating a claim in the paper is tedious (i.e. going back to the paper and
+searching for the information). It has been shown that providing sources reduces trust but does not affect the level of
+reliance on the model. We propose <b>XAI-RA</b>, a research prototype designed to influence what claims are validated
+and to reduce the cost of validation. The prototype provides a risk label for each claim based primarily on the
+presence of supporting text in the paper, a <i>Show in paper</i> action which highlights and navigates to the relevant
+part of the paper and a slider to control the number of claims marked as skeptical. We assess the prototype using
+three reproducible model based approaches: (1) Keystroke-Level Model (KLM) based estimation of the time required for
+validation in three different conditions, (2) a triage experiment using 24 hand-written claims from three HCI papers
+(nine of which contained seeded errors) and (3) a review of six previous empirical studies. The KLM estimates that if
+three out of eight claims are marked and only these are validated then the time taken to validate eight claims will be
+129&nbsp;s rather than 216&nbsp;s required to validate all claims using PDF highlighting (this is a prediction and not a
+measurement and the reduction is due to not validating claims). The triage experiment shows that with a perfect
+ranking all nine errors could be detected by validating the top three risk claims for each paper. With the same number
+of validations (three) random validation would detect an expected 38% of errors and the lexical risk scoring method
+used in the prototype would detect 7 of 9 (78%) errors while relying on the default risk labels would result in 4 of 9
+errors not being validated. Since the evidence for each claim was identified based on the quote from which the claim
+was derived the triage experiment does not assess the ability of the system to identify evidence. There is no user
+study done so far but it is defined and included in the prototype as the next step.</p>
 <p class="kw"><b>Keywords:</b> Human-computer interaction; explainable AI; appropriate reliance; LLM summaries;
 provenance; risk triage; gulf of evaluation; KLM-GOMS.</p>
 
 <h2>1 Introduction</h2>
-<p>Researchers increasingly read papers through LLM-generated summaries. These summaries are fluent but not reliable:
-even retrieval-augmented commercial legal research tools hallucinated in 17–33% of answers [9]. A summary is only
-useful if its claims can be checked, and checking is expensive. To verify one claim, a reader must hold it in mind,
-leave the summary, open the source, search for the passage, read it in context and compare. In Norman's terms [11],
-this is a wide <i>gulf of evaluation</i>: the distance between perceiving the system's output and judging whether it
-is correct. Current tools share three properties that motivate this work:</p>
+<p>More and more researchers are using LLM-generated summaries to read papers. These summaries are fluent but not
+trustworthy (even retrieval augmented commercial legal research systems hallucinated in 17–33% of answers [9]). For
+the summaries to be useful the claims need to be validatable and this is costly. To be able to check a claim the user
+needs to remember the claim, go to the source from the summary, find the relevant part, read it and make a judgement.
+This is what Norman calls a wide <i>gulf of evaluation</i> [11] i.e. the gap between seeing the result of the system and
+making a judgement about its correctness. The features of the existing systems which lead to this work are:</p>
 <ol>
-<li><b>Checking is slow.</b> Citations point to a paper or a sentence, not to the place in the PDF where the
-evidence sits, so the reader still has to search.</li>
-<li><b>Every claim looks equally worth checking.</b> A summary gives no hint of which claims are likely to be wrong,
-so readers either check everything, which defeats the purpose of a summary, or check little.</li>
-<li><b>Showing sources is not enough.</b> PaperTrail [10] linked claims to supporting evidence; participants
-trusted the LLM less, but their reliance on it did not change significantly.</li>
+<li><b>The process of checking is time consuming.</b> The references are to a paper or a sentence and not to the
+location in the PDF, thus the user has to search.</li>
+<li><b>All claims have equal importance for checking.</b> There is no indication in the summary which claims are more
+likely to be incorrect. Thus the user either checks all claims (which is not the purpose of a summary) or checks
+few.</li>
+<li><b>Just providing the source is not sufficient.</b> PaperTrail [10] associated claims with evidence. The trust in
+LLM was reduced but there was no significant change in the dependence on it.</li>
 </ol>
-<p>XAI-RA addresses all three with one idea: <i>check what matters, where it is</i>. A <i>Show in paper</i> button
-opens the exact passage in the original PDF; a risk label, computed mostly from whether the paper supports the claim
-rather than from the model's own confidence, says which claims to check first; and a skepticism slider hands the
-triage threshold to the reader.</p>
+<p>XAI-RA solves all these problems by the following approach: provide the important things to check at the right
+place. There is a <i>Show in paper</i> button which takes the user to the relevant part of the PDF. There is a risk
+label (based mainly on support of the claim by the paper and not on the confidence of the model) which indicates which
+claims should be checked first. There is also a slider for the level of skepticism of the user.</p>
 <p>This paper makes five contributions:</p>
 <ul>
 <li><b>C1.</b> <i>PDF-anchored provenance</i>: one click scrolls the source PDF to the evidence sentence and outlines
