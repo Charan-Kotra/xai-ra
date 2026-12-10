@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "XAI-RA: Evidence-Aware Risk Triage and PDF-Anchored Provenance for Verifying LLM-Written Research Summaries"
+authors:
+  - family-names: Kotra
+    given-names: Lakshmi Venkata Siva Charan
+year: 2026
+repository-code: "https://github.com/Charan-Kotra/xai-ra"
+license: MIT
+keywords:
+  - human-computer interaction
+  - explainable AI
+  - appropriate reliance
+  - provenance
+  - LLM summaries

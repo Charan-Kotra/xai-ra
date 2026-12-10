@@ -1,189 +1,283 @@
-# XAI-RA: Explainable AI Research Assistant
+<div align="center">
+
+# XAI-RA
+
+### Explainable AI Research Assistant
 
 **Evidence-aware risk triage and PDF-anchored provenance for verifying LLM-written research summaries**
 
-Kotra Lakshmi Venkata Siva Charan · CSE 518 Foundations of Human-Computer Interaction · Stony Brook University
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?logo=javascript&logoColor=black)
+![PDF.js](https://img.shields.io/badge/PDF.js-4.10-E44D26)
+![PyMuPDF](https://img.shields.io/badge/PyMuPDF-1.24-0A7BBB)
+![No build step](https://img.shields.io/badge/app-no%20build%20step-2EA44F)
+![Lint: ruff](https://img.shields.io/badge/lint-ruff-D7FF64)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue)
+![Course](https://img.shields.io/badge/CSE%20518-HCI%20%C2%B7%20Stony%20Brook-990000)
 
-XAI-RA is a research prototype for checking AI-written claims about a research paper. Every claim carries a risk
-label (**Check this** or **Likely supported**) computed mostly from whether the paper supports it; **Show in paper**
-jumps to the exact passage in the original PDF and outlines it; and a **skepticism slider** lets the reader decide how
-many claims get flagged. The repository contains the system, the pipeline that prepares study materials, the user-study
-app and the analysis, plus the paper-style report.
+[**Report (PDF)**](report/XAI-RA-research-report.pdf) ·
+[**Demo video (3 min)**](docs/demo.mp4) ·
+[**Slides**](docs/slides.pptx) ·
+[**Study protocol**](study/PROTOCOL.md)
 
-- Report: [`report/main.pdf`](report/main.pdf)
-- Demo video (3 min): [`docs/demo.mp4`](docs/demo.mp4) · narration: [`docs/VIDEO_SCRIPT.md`](docs/VIDEO_SCRIPT.md)
-- Slides: [`docs/slides.pptx`](docs/slides.pptx)
+<img src="docs/images/demo-xai-ra.gif" alt="XAI-RA: risk labels, skepticism slider and Show in paper" width="900">
 
-![XAI-RA interface](report/figures/interface.jpg)
+</div>
+
+---
+
+## The problem
+
+LLMs summarize a research paper in seconds, but some of the claims they write are wrong, and checking a claim is slow:
+you hold it in your head, leave the summary, open the PDF, search for the passage and compare. In Norman's terms that
+is a wide **gulf of evaluation**. Showing sources alone doesn't fix it: in PaperTrail (CHI 2026), evidence links
+lowered people's trust in the LLM but did not change how much they relied on it.
+
+## What XAI-RA does
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+### 📍 Show in paper
+One click scrolls the original PDF to the evidence sentence and outlines its exact lines, so the claim and its
+evidence are on screen together.
+
+</td>
+<td width="33%" valign="top">
+
+### 🚦 Risk labels
+Every claim is labeled **Check this** or **Likely supported**, computed mainly from whether the paper supports it,
+not from the model's own confidence.
+
+</td>
+<td width="33%" valign="top">
+
+### 🎚️ Skepticism slider
+The reader decides how many claims get flagged. Slide right to be more skeptical and flag more claims.
+
+</td>
+</tr>
+</table>
+
+<div align="center">
+<img src="docs/images/demo-show-in-paper.gif" alt="Show in paper jumps to and outlines the evidence passage" width="820">
+<br><sub><i>Show in paper</i> jumps to the passage and outlines it. Here the claim says “significantly”; the paper says the difference was not significant.</sub>
+</div>
+
+## Three interfaces, one study
+
+The study app compares three conditions in a within-subjects design. Every condition points to the same evidence
+sentence for a claim; only how it is shown changes.
+
+| | Condition | What the participant sees |
+|:-:|---|---|
+| **A** | Sentence citations | A **Source** button shows the quoted sentence; the full PDF is available but unmarked |
+| **B** | PDF provenance | **Show in paper** jumps to the evidence in the PDF and outlines its lines |
+| **C** | **XAI-RA** | B + risk labels + skepticism slider (a claim is flagged when risk ≥ 1 − skepticism/100) |
+
+Condition order follows a 3 × 3 Latin square chosen from the participant number (1 → ABC, 2 → BCA, 3 → CAB). Each
+condition uses a different paper, and claim order is shuffled per participant.
 
 ## How it works
 
-```
-paper PDF ──► sentence extraction ──► claims ──► evidence retrieval ──► NLI support s ─┐
-              (word boxes → line boxes)          (bge-small, top-3)    (DeBERTa-v3)    │
-                                                                                        ▼
-interaction logs ◄── study app (PDF.js) ◄── risk = 0.7(1−s) + 0.3(1−c) ◄── LLM confidence c
-   │                 interfaces A / B / C        + evidence boxes            (Qwen2.5-7B)
-   ▼
-analysis (signal detection, KLM, tests) ──► report
+```mermaid
+flowchart LR
+    A[Paper PDF] --> B[Sentence extraction<br/>PyMuPDF line boxes]
+    B --> C[Claims + seeded errors<br/>+ source quotations]
+    C --> D[Evidence sentence]
+    D --> E[Lexical scorer<br/>risk = 1 − word overlap]
+    D -.-> F[NLI + LLM scorer<br/>DeBERTa-v3 · Qwen2.5-7B<br/>implemented, not run]
+    E --> G[Risk + evidence boxes]
+    F -.-> G
+    G --> H[Study app · PDF.js<br/>conditions A, B, C]
+    H --> I[Interaction logs → analysis]
+    style E fill:#fdebd9,stroke:#b8590f
+    style G fill:#fdebd9,stroke:#b8590f
+    style H fill:#fdebd9,stroke:#b8590f
+    style F stroke-dasharray: 5 5
 ```
 
-All scoring runs **offline, before the study**, so every participant sees exactly the same claims, evidence and
-labels; only the interface changes.
+All scoring runs **offline, before the study**, so every participant would see the same claims, evidence and labels.
+The NLI + LLM scorer computes risk = 0.7(1 − s) + 0.3(1 − c), where *s* is entailment support and *c* is model
+confidence. It is set up to run on a GPU cluster but was not run for the reported results, which all come from the
+model-free lexical scorer.
 
-## Repository structure
+## Results so far (model-based, no participants yet)
+
+> **No participant study has been run yet.** The numbers below are a Keystroke-Level Model (KLM) prediction and a
+> simulation on the real study materials. They show what triage *could* save and what it *could* miss, not that people
+> perform better with XAI-RA.
+
+**Predicted time (KLM, expert, error-free).** Show in paper removes the search step. XAI-RA's time saving comes only
+from skipping claims, not from faster checking.
+
+| Condition and strategy | Per claim | Per 8-claim task |
+|---|:-:|:-:|
+| A · read quoted sentence only | 17.4 s | 140 s |
+| A · find each passage in the PDF | 34.0 s | 272 s |
+| B · check every claim | 27.1 s | 216 s |
+| C · check every claim | 28.4 s | 227 s |
+| **C · check 3 flagged, skip 5** | – | **129 s** |
+
+**Simulated triage.** A simulated reader checks the *k* highest-risk claims of each paper (24 claims, 9 seeded
+errors), assuming every checked error is found.
+
+| Checking the top 3 claims per paper | Errors caught |
+|---|:-:|
+| Perfect ranking | 9 of 9 |
+| Random checking (expected) | 38% |
+| **XAI-RA lexical scorer** | **7 of 9 (78%)** |
+
+At the default threshold the lexical scorer flags 2.3 claims per task, which include 5 of the 9 errors. Its ROC AUC is
+0.87, 1.00 and 0.60 on the three papers (mean 0.82; bootstrap 95% interval 0.64–1.00). It catches wrong numbers and
+over-generalizations but misses errors that reuse the source's own words, such as swapped attributions.
+
+<div align="center">
+<img src="report/figures/triage.png" alt="Seeded errors caught versus predicted time" width="520">
+<img src="report/figures/klm.png" alt="KLM-predicted time per task" width="420">
+</div>
+
+**Known limitation.** Each claim's evidence is the quotation it was written from, so the simulation does not test
+whether the system can find evidence on its own; with independently retrieved evidence the ranking could be worse.
+See Section 8 of the [report](report/XAI-RA-research-report.pdf).
+
+## Quick start
+
+Requires Python 3.10+ and a browser.
+
+```bash
+git clone https://github.com/Charan-Kotra/xai-ra.git
+cd xai-ra
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+bash papers/download_papers.sh                     # the four study papers from arXiv
+
+python pipeline/extract_sentences.py               # PDF → sentences with line boxes
+python pipeline/score_claims.py --backend lexical  # model-free risk scores
+python pipeline/build_materials.py                 # → app/data/materials.json
+
+cd app && python3 -m http.server 8000              # open http://localhost:8000
+```
+
+Enter a participant number and press **Start**. With lexical-scorer materials the setup screen shows a notice that the
+scores do not come from the NLI and LLM models.
+
+### Reproduce every number in the report
+
+```bash
+python analysis/klm.py --json analysis/output/klm.json   # KLM predictions
+python analysis/klm_figure.py                            # KLM figure
+python analysis/simulate_triage.py                       # triage simulation, bootstrap, error types
+python report/build_research_report.py                   # report PDF (pip install playwright && playwright install chromium)
+```
+
+### Score with the real models (GPU cluster)
+
+```bash
+bash cluster/setup_env.sh && bash cluster/download_models.sh   # first time only, on the login node
+sbatch cluster/score_claims.slurm                              # sentence extraction + NLI + LLM scoring
+python pipeline/build_materials.py                             # after copying pipeline/out/ back
+```
+
+## The user study
+
+The protocol is implemented end to end in the app and the analysis scripts; see [`study/PROTOCOL.md`](study/PROTOCOL.md).
+
+- **Participants:** 6–9 (two or three full Latin squares), about 35–40 minutes each
+- **Task:** mark each of eight claims per paper Correct or Incorrect; three are seeded errors
+- **Logged:** claim selection, evidence opens, decisions (with label and slider value), slider moves, PDF scrolls,
+  copy and find shortcuts, all timestamped; one anonymous JSON file per participant
+- **After each task:** three 7-point trust items and how the participant chose what to check; at the end, a ranking
+
+| Measure | What it captures |
+|---|---|
+| Hit rate · false-alarm rate · d′ | Seeded errors caught vs. correct claims rejected |
+| Seconds per claim | Speed, read against accuracy |
+| Check allocation | Share of evidence opens spent on claims that are actually wrong |
+| Cost of triage | Seeded errors accepted while labeled “Likely supported” |
+| KLM vs. observed | Observed time per claim against the prediction |
+
+Analysis: Friedman tests (Kendall's *W*), then Wilcoxon signed-rank tests with Holm correction, treated as exploratory.
+
+<details>
+<summary><b>Repository structure</b></summary>
 
 ```
 xai-ra/
-├── papers/                 Study papers (PDFs are not committed; see papers/download_papers.sh)
-├── claims/                 Ground truth: 8 claims per paper, 3 of them seeded errors, each with its source quotation
-├── pipeline/               Turns papers + claims into the study app's materials
-│   ├── config.json             papers, model names, risk weights
-│   ├── extract_sentences.py    step 1: PDF → sentences with page bounding boxes
-│   ├── draft_claims.py         optional: LLM drafts claims and seeds errors (not used for the pilot materials)
-│   ├── score_claims.py         step 2: evidence retrieval, NLI support, LLM confidence, risk score
-│   ├── build_materials.py      step 3: bundle everything into app/data/materials.json
-│   └── common.py               shared helpers
-├── cluster/                SLURM jobs for the Stony Brook AI Institute GPU cluster
-│   ├── setup_env.sh            one-time Python environment
-│   ├── download_models.sh      one-time model download (login node)
-│   ├── score_claims.slurm      runs step 1 + step 2 on a GPU
-│   └── draft_claims.slurm      optional LLM claim drafting
-├── app/                    The study app: plain HTML/CSS/JS, no build step
+├── app/                    Study app: plain HTML/CSS/JS, no build step
 │   ├── index.html, style.css
 │   ├── app.js                  three interfaces, Latin square, logging, questionnaires, export
-│   ├── data/materials.json     generated by the pipeline
+│   ├── data/materials.json     generated by the pipeline (not committed)
 │   └── vendor/                 PDF.js 4.10 (Apache-2.0)
-├── results/                One JSON file per participant (not committed)
+├── pipeline/               Papers + claims → the app's materials
+│   ├── config.json             papers, model names, risk weights
+│   ├── extract_sentences.py    PDF → sentences with page bounding boxes
+│   ├── score_claims.py         evidence location, lexical or NLI + LLM risk scoring
+│   ├── build_materials.py      bundles everything into app/data/materials.json
+│   ├── draft_claims.py         optional LLM claim drafting (not used for the study materials)
+│   └── common.py               shared helpers
+├── claims/                 Hand-written claims: label, error type, correct version, source quotation
+├── papers/                 download_papers.sh (PDFs are not committed)
 ├── analysis/
-│   ├── klm.py                  Keystroke-Level Model predictions per interface
-│   ├── klm_figure.py           KLM figure for the report
-│   ├── simulate_triage.py      model-based simulation: errors caught vs. time for perfect, prototype and random triage
-│   ├── analyze.py              d′, hit/false-alarm rates, time, check allocation, triage cost, tests, figures
-│   └── report_results.py       writes the report's results sections from real data (or marks them pending)
-├── report/                 Research report (research-report.html → XAI-RA-research-report.pdf via
-│                             build_research_report.py) and a LaTeX version (main.tex, build.sh)
-├── study/PROTOCOL.md       Session script, participant numbering, heuristic evaluation sheet
-├── docs/                   Demo video, its narration script, and slides
-├── tests/simulate_results.py   Simulated sessions for checking the analysis code only
+│   ├── klm.py, klm_figure.py   Keystroke-Level Model predictions and figure
+│   ├── simulate_triage.py      errors caught vs. time for perfect, lexical and random rankings
+│   ├── analyze.py              d′, hit/false-alarm rates, time, check allocation, triage cost, tests
+│   └── report_results.py       writes results from real participant files only
+├── cluster/                SLURM jobs for the NLI + LLM scorer on a GPU cluster
+├── report/                 Research report (HTML → PDF) and a LaTeX version
+├── study/PROTOCOL.md       Session script and participant numbering
+├── docs/                   Demo video, narration script, slides, README images
+├── tests/                  Simulated sessions for checking the analysis code only
 └── pyproject.toml          Project metadata and lint settings (ruff)
 ```
 
-### The three study interfaces (`app/app.js`)
+</details>
 
-| | Condition | What the participant sees |
-|---|---|---|
-| A | Sentence citations | A "Source" button shows the quoted evidence sentence; the full PDF is available but unmarked |
-| B | PDF provenance | "Show in paper" jumps to the evidence in the PDF and outlines its lines |
-| C | XAI-RA | B + risk labels + skepticism slider (a claim is flagged when risk ≥ 1 − skepticism/100) |
-
-The condition order comes from the participant number (3 × 3 Latin square: 1→ABC, 2→BCA, 3→CAB, …). Papers stay in a
-fixed order, so each condition is paired with a different paper per order. Claim order is shuffled per participant.
-
-### What gets logged
-
-Each `results/Pxx_results.json` holds, per task: the condition and paper, the claim order, every decision (with the
-label and slider value at decision time), and timestamped events: `select`, `evidence_open`, `decide`, `scroll`,
-`skepticism`, `copy_text`, `find_shortcut`. After each task: three 7-point trust items and the participant's own
-account of how they chose what to check. At the end: a preference ranking and open answers. No names are stored.
-
-### Measures (`analysis/analyze.py`)
-
-| Measure | Meaning |
-|---|---|
-| Hit rate, false-alarm rate, d′ | Seeded errors caught vs. correct claims rejected (signal detection, log-linear correction) |
-| Seconds per claim | With d′, the speed–accuracy trade-off |
-| Check allocation | Share of evidence opens spent on claims that are actually wrong |
-| Cost of triage | Seeded errors accepted while labeled "Likely supported" (condition C) |
-| KLM vs. observed | Observed time per claim against the model's prediction |
-| Risk-signal AUC | How well the risk score ranks seeded errors above correct claims |
-
-`analysis/simulate_triage.py` runs the same materials without participants: a simulated reader checks the k
-highest-risk claims, and the script reports errors caught against KLM-predicted time (the report's main result).
-
-Tests: Friedman across A, B, C (Kendall's W), then Wilcoxon signed-rank with Holm correction.
-
-## Running it
-
-### 1. Set up on your Mac
-
-```bash
-cd ~/Projects/xai-ra
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-bash papers/download_papers.sh
-```
-
-### 2. Score the claims on the GPU cluster (about an hour)
-
-```bash
-cd ~/Projects
-rsync -av --exclude .venv --exclude .git xai-ra lkotra@submit.ai.stonybrook.edu:~/
-ssh lkotra@submit.ai.stonybrook.edu
-cd ~/xai-ra && mkdir -p logs
-bash cluster/setup_env.sh          # first time only
-bash cluster/download_models.sh    # first time only
-sbatch cluster/score_claims.slurm
-squeue -u lkotra                   # wait until the job is gone
-tail logs/xaira-score-*.out        # risk per claim; * marks seeded errors
-exit
-```
-
-Copy the scores back and build the app's materials:
-
-```bash
-rsync -av lkotra@submit.ai.stonybrook.edu:~/xai-ra/pipeline/out/ ~/Projects/xai-ra/pipeline/out/
-cd ~/Projects/xai-ra && source .venv/bin/activate
-python pipeline/build_materials.py
-```
-
-Without cluster access, `python pipeline/extract_sentences.py && python pipeline/score_claims.py --backend lexical`
-builds test materials on any machine; the app then shows a red warning that they are not the real models.
-
-### 3. Run the app
-
-```bash
-cd ~/Projects/xai-ra/app
-python3 -m http.server 8000
-```
-
-Open http://localhost:8000, enter the participant number and follow `study/PROTOCOL.md`. Each session downloads
-`Pxx_results.json`; move it into `results/`.
-
-### 4. Analyze and build the report
-
-```bash
-cd ~/Projects/xai-ra && source .venv/bin/activate
-python analysis/klm.py --json analysis/output/klm.json
-python analysis/klm_figure.py
-python analysis/simulate_triage.py
-python analysis/analyze.py              # once results/ holds participant files
-python analysis/report_results.py
-bash report/build.sh               # needs LaTeX; or upload report/ to Overleaf
-python report/build_research_report.py   # needs: pip install playwright && playwright install chromium
-```
-
-`report_results.py` writes numbers only from real participant files. The report's results come from the KLM analysis
-and the triage simulation.
-
-## Checking the code
+<details>
+<summary><b>Checking the code</b></summary>
 
 ```bash
 pip install ruff
-ruff format --check . && ruff check .                 # style and lint
-python tests/simulate_results.py --n 6                # simulated sessions (never report these)
+ruff format --check . && ruff check .
+python tests/simulate_results.py --n 6        # simulated sessions, for testing the analysis only
 python analysis/analyze.py --results tests/simulated_results --out tests/simulated_output
 ```
 
-## Dependencies
+</details>
 
-Mac: Python 3.10+, `pymupdf`, `numpy`, `pandas`, `scipy`, `matplotlib`. Cluster: `torch`, `transformers`,
-`sentence-transformers`, `accelerate` (`pipeline/requirements-cluster.txt`). Models: `Qwen/Qwen2.5-7B-Instruct`,
-`BAAI/bge-small-en-v1.5`, `cross-encoder/nli-deberta-v3-base`. The app needs only a browser; PDF.js is vendored.
+## Built with
 
-## References
+**Study app:** HTML, CSS, vanilla JavaScript, PDF.js 4.10 ·
+**Pipeline:** Python, PyMuPDF; optional Hugging Face Transformers with `cross-encoder/nli-deberta-v3-base`,
+`Qwen/Qwen2.5-7B-Instruct` and `BAAI/bge-small-en-v1.5` ·
+**Analysis:** NumPy, pandas, SciPy, Matplotlib
 
-See `report/refs.bib`. Key works: PaperTrail (CHI 2026), Vasconcelos et al. (2023), Kim et al. (FAccT 2024),
-Buçinca et al. (CSCW 2021), Fok and Weld (2023), Schemmer et al. (IUI 2023), Card, Moran and Newell (1983),
-Norman (2013).
+## Design grounding
+
+The interface applies course models of human information processing and interaction design: the **gulf of
+evaluation** and Norman's **signifiers, feedback, mapping and constraints**; the **Model Human Processor**'s limited
+working memory; **Gestalt** similarity and common region; and the **Keystroke-Level Model** for time predictions.
+Related work: PaperTrail (CHI 2026), Vasconcelos et al. (TOCHI), Kim et al. (FAccT 2024), Villavicencio et al.
+(FAccT 2026), Buçinca et al. (CSCW 2021), Fok and Weld (2023), Schemmer et al. (IUI 2023). Full references are in
+the [report](report/XAI-RA-research-report.pdf).
+
+## Citation
+
+```bibtex
+@misc{kotra2026xaira,
+  author = {Kotra, Lakshmi Venkata Siva Charan},
+  title  = {{XAI-RA}: Evidence-Aware Risk Triage and PDF-Anchored Provenance for Verifying LLM-Written Research Summaries},
+  year   = {2026},
+  note   = {CSE 518 course project, Stony Brook University},
+  url    = {https://github.com/Charan-Kotra/xai-ra}
+}
+```
+
+## License
+
+MIT, see [LICENSE](LICENSE). PDF.js in `app/vendor/` is Apache-2.0.
+
+<div align="center">
+<sub>CSE 518 · Foundations of Human-Computer Interaction · Stony Brook University · Fall 2026</sub>
+</div>
