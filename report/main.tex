@@ -34,7 +34,9 @@ those, an eight-claim task takes 129\,s instead of the 216\,s needed to check ev
 is a predicted time, not a measured one, and it raises the question of whether skipping costs accuracy. A simulation
 on 24 hand-written claims from three HCI papers shows that the answer depends on the risk ranking: in that time, a
 perfect ranking would catch all nine seeded errors, random checking 38\%, and the prototype's lexical risk scorer
-78\%, while trusting its default labels would leave 4 of 9 errors unchecked. We relate these results to six prior
+78\%, while trusting its default labels would leave 4 of 9 errors unchecked. Because each claim's evidence was located
+from the quotation the claim was written from, the simulation does not test whether the system can find evidence on
+its own. We relate these results to six prior
 studies.
 \input{generated/abstract_results.tex}
 \end{abstract}
@@ -48,9 +50,8 @@ relevant passage, read it in context and compare. In Norman's terms~\cite{norman
 evaluation}: the distance between perceiving the system's output and judging whether it is correct.
 
 The obvious remedy, showing sources, is not enough. PaperTrail~\cite{papertrail2026} linked claims in scholarly
-Q\&A answers to supporting evidence; participants trusted the LLM less, but their reliance on it barely changed
-(0.75 with the interface versus 0.73 without). Showing provenance changes attitudes; it does not necessarily
-change behavior. When every claim looks equally worth checking and checking is costly, readers either check
+Q\&A answers to supporting evidence; participants trusted the LLM less, but their reliance on it did not
+change significantly. When every claim looks equally worth checking and checking is costly, readers either check
 everything, which defeats the purpose of a summary, or check little.
 
 We ask: \textbf{can an interface change which claims people verify, and make verifying them cheap?} XAI-RA combines
@@ -73,7 +74,7 @@ as ground truth, rather than through self-report; and
 \section{Related Work}
 \paragraph{Reliance on AI advice.} Appropriate reliance means following AI advice when it is right and rejecting it
 when it is wrong~\cite{leesee2004,parasuraman1997}. Schemmer et al.~\cite{schemmer2023} operationalize it as the
-relative rates at which people correctly accept or override advice. In a study with 199 participants, Bu\c{c}inca et
+relative rates at which people correctly accept or override advice. Bu\c{c}inca et
 al.~\cite{bucinca2021} showed that cognitive forcing functions reduce, but do not eliminate, overreliance, and that
 participants rated the most effective designs least favorably. Fok and Weld~\cite{fok2023} argue
 that explanations rarely produce complementary human--AI performance unless they let people \emph{verify} the AI's
@@ -85,9 +86,9 @@ within-subjects study with 26 researchers, it significantly lowered trust, but p
 relying on the LLM's edits to avoid a cognitively demanding task. XAI-RA differs by
 prioritizing which claims to check and by measuring reliance on seeded errors with known ground truth.
 
-\paragraph{Communicating uncertainty.} In a pre-registered experiment with 404 participants, Kim et al.~\cite{kim2024}
+\paragraph{Communicating uncertainty.} Kim et al.~\cite{kim2024}
 found that first-person uncertainty expressions (``I'm not sure, but\ldots'') lowered agreement with an LLM's answers
-and raised accuracy from 63.9\% to 72.8\%, while general-perspective expressions had weaker, non-significant effects. Vasconcelos et al.~\cite{vasconcelos2023} found
+and raised accuracy, while general-perspective expressions had weaker, non-significant effects. Vasconcelos et al.~\cite{vasconcelos2023} found
 that highlighting code tokens by generation probability gave no benefit over no highlighting, whereas highlighting
 tokens likely to be edited did. Villavicencio et al.~\cite{villavicencio2026} found that token-level uncertainty
 increased users' agreement with the AI, whereas output- and relation-level uncertainty did not. Together these suggest that raw model confidence is a weak signal to show users,
@@ -304,7 +305,9 @@ Bu\c{c}inca et al.~\cite{bucinca2021} & 199 participants, nutrition decisions & 
 \subsection{Evaluation discussion}
 The evaluation gives three different kinds of evidence, and they should not be confused. The time figures are KLM
 predictions. The errors caught are simulated outcomes on our own materials. No result in this report is a
-measurement of human performance.
+measurement of human performance. The simulated results also rest on hand-selected evidence: each claim was written
+from a quotation in the paper, and that same quotation locates its evidence, so the scorer never has to find the right
+passage itself (Section~\ref{sec:limits}). The ranking results are therefore optimistic.
 
 In the simulation, the lexical risk scorer placed 7 of the 9 seeded errors (77.8\%) among the three highest-risk
 claims of their paper, against an expected 38\% for random checking. At the default threshold it flagged 2.3 claims
@@ -324,16 +327,17 @@ Section~\ref{sec:protocol}.
 \section{Evidence from Prior Studies}\label{sec:prior}
 Table~\ref{tab:prior} lists the empirical results of the six prior studies closest to XAI-RA. They are other
 researchers' findings, on different tasks and populations, and we use them to inform the design, not as evidence of
-XAI-RA's effect. Three lessons carry over. Errors remain even in retrieval-augmented tools, so readers still need to
-verify. Showing evidence for every claim, as PaperTrail does, can lower trust without changing how much people rely on
-the output. And the kind of signal matters: highlights based on what needs editing helped programmers, while
-highlights based on generation probability did not, and first-person uncertainty improved accuracy where
-general-perspective wording did not.
+XAI-RA's effect. Their main lesson for XAI-RA is that the kind of signal matters more than its presence: signals
+based on what actually needs checking helped, while generation-probability highlights and evidence shown for every
+claim did not improve reliance.
 
-XAI-RA's design is consistent with these lessons. Its risk label comes from the source text rather than from model
+XAI-RA's design is consistent with this. Its risk label comes from the source text rather than from model
 confidence, it is shown as a category (``Check this'') rather than a number, in line with programmers' preference for
 shading over precise probabilities~\cite{vasconcelos2023}, and acting on it takes one click. The slider reflects
-Bu\c{c}inca et al.'s observation that people differ in how much effort they are willing to spend.
+Bu\c{c}inca et al.'s observation that people differ in how much effort they are willing to spend. PaperTrail is the
+main reason XAI-RA does not stop at provenance: since evidence alone left reliance unchanged, XAI-RA adds a label that
+tells readers where to look. That label could itself create overreliance, which is why the study protocol counts the
+seeded errors accepted while labeled ``Likely supported''.
 
 
 
@@ -352,7 +356,7 @@ remaining risk directly, by counting seeded errors accepted while labeled ``Like
 An entailment-based scorer, such as the NLI scorer in the pipeline, may handle reworded attributions better, but it
 has not been evaluated on the study materials.
 
-\section{Limitations}
+\section{Limitations}\label{sec:limits}
 No human participants have used XAI-RA. The time savings are KLM predictions for an expert, error-free reader, with
 reading modeled coarsely, and the errors caught come from a simulation that assumes every checked error is found.
 Neither shows that real readers would verify faster or more accurately with XAI-RA.
@@ -376,11 +380,12 @@ at \url{https://github.com/Charan-Kotra/xai-ra}. The repository's README explain
 each result.
 
 \section{Conclusion}
-XAI-RA treats verification as an attention-allocation problem: it brings evidence into view with one click and tells
-readers which claims are worth that click. A KLM analysis predicts that time is saved only by skipping claims, and a
-simulation on the study materials shows how many errors that skipping would miss under perfect, random and lexical
-risk rankings. Six prior studies informed the design, and the study protocol, which measures speed and accuracy
-against seeded errors, is ready for a study with participants. The prototype, pipeline,
+XAI-RA's main contribution is an interface that pairs one-click, PDF-anchored evidence with a reader-controlled risk
+label, so that readers can choose which claims of an LLM summary to verify. Its evaluation so far is model-based: a KLM
+analysis predicts that time is saved only when readers skip claims, and a simulation on hand-selected evidence shows
+how many errors that skipping would miss under different risk rankings. Neither shows how people actually use the
+interface. The next step is to run the study protocol with participants, measuring how many seeded errors they catch,
+how long they take, and how many errors they accept while labeled ``Likely supported''. The prototype, pipeline,
 analysis code and study materials are released as open source.
 
 \bibliographystyle{plainnat}
