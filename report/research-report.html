@@ -72,8 +72,8 @@ simulation on 24 hand-written claims from three HCI papers, nine of them with se
 six prior empirical studies. The KLM predicts that if three of eight claims are flagged and the reader checks only
 those, an eight-claim task takes 129&nbsp;s instead of the 216&nbsp;s needed to check every claim with PDF highlighting;
 this is a predicted time, not a measured one, and the saving comes entirely from skipping claims. In the simulation, a
-perfect ranking would catch all nine errors in that time, random checking an expected 38%, and the prototype's
-lexical risk scorer 7 of 9 (78%), while trusting its default labels would leave 4 of 9 errors unchecked. Because each
+perfect ranking would catch all nine errors when checking the three highest-risk claims of each paper; with the same
+three checks, random checking would catch an expected 38% and the prototype's lexical risk scorer 7 of 9 (78%), while trusting its default labels would leave 4 of 9 errors unchecked. Because each
 claim's evidence was located from the quotation the claim was written from, the simulation does not test whether
 the system can find evidence on its own. No participant study has been run yet; it is specified and built into the
 prototype as the next step.</p>
@@ -291,7 +291,8 @@ and finding the passage with the browser's find function. In C we model checked 
 operator values are assumptions.</p>
 
 <div class="twrap">
-<p class="tcap">Table 3. KLM-predicted time per claim and per eight-claim task (predictions, not measurements).</p>
+<p class="tcap">Table 3. KLM-predicted time per claim and per eight-claim task (predictions, not measurements). Per-claim
+values are rounded; task totals are computed from the unrounded estimates (e.g., 8 × 17.45&nbsp;s = 139.6&nbsp;s ≈ 140&nbsp;s).</p>
 <table>
 <thead><tr><th>Condition and strategy</th><th class="n">Per claim (s)</th><th class="n">Per task (s)</th></tr></thead>
 <tbody>
@@ -468,8 +469,7 @@ assumes every checked error is found. Neither shows that real readers would veri
 XAI-RA.</p>
 <p>The evaluation is also partly circular. Every study claim was written by hand from a quotation in the paper, and that
 quotation is used to locate the claim's evidence. The scorer therefore compares each claim with the very sentence it
-was written from, so the evaluation does not test whether the system can find the right evidence on its own; with
-retrieved evidence, the ranking would likely be worse. The same author wrote the claims, the seeded errors and the
+was written from, so the evaluation does not test whether the system can find the right evidence on its own; with independently retrieved evidence, the ranking could be worse. The same author wrote the claims, the seeded errors and the
 scorer, which may favor errors that word overlap can detect, and seeded errors may differ from the errors LLMs make
 naturally.</p>
 <p>The reported risk scores come from the lexical scorer only; the NLI and LLM scorer is not evaluated. The test set is
@@ -525,15 +525,7 @@ data, once collected).</li>
 <li><code>cluster/</code>: SLURM jobs for the NLI and LLM scorer on a GPU cluster.</li>
 <li><code>study/PROTOCOL.md</code>: the session script and participant numbering.</li>
 </ul>
-<p><b>Reproducing the results.</b> Every number and figure in Section 6 comes from these commands, run from the
-repository folder:</p>
-<pre>bash papers/download_papers.sh
-python pipeline/extract_sentences.py
-python pipeline/score_claims.py --backend lexical
-python pipeline/build_materials.py
-python analysis/klm.py --json analysis/output/klm.json
-python analysis/klm_figure.py
-python analysis/simulate_triage.py</pre>
+
 
 </div>
 </body>
