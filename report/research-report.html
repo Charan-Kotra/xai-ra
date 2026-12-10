@@ -184,8 +184,7 @@ category) and common region (each claim's text, label and actions share one card
 <h2>4 The XAI-RA Prototype</h2>
 <p>The prototype has two parts. The study app is a plain HTML, CSS and JavaScript application (about 580 lines, no build
 step) that renders the source PDF with PDF.js 4.10 and runs in any modern browser from a local web server. The
-evidence pipeline is a set of Python scripts (about 600 lines) that turn papers and claims into the app's materials.
-Appendix A describes the code and how to run it.</p>
+evidence pipeline is a set of Python scripts (about 600 lines) that turn papers and claims into the app's materials.</p>
 
 <figure>
 <img src="figures/interface.jpg" alt="XAI-RA condition C">
@@ -504,26 +503,6 @@ code and study materials are released as open source.</p>
 <p>[16] Mauricio Villavicencio, Sitong Pan, and Qianwen Wang. 2026. Not All Uncertainty Is Equal: How Uncertainty Granularity Shapes Human Verification in LLM-Assisted Decision Making. In <i>Proc. ACM FAccT '26</i>. arXiv:2605.28571.</p>
 <p>[17] Shitao Xiao, Zheng Liu, Peitian Zhang, and Niklas Muennighoff. 2023. C-Pack: Packaged Resources To Advance General Chinese Embedding. arXiv:2309.07597.</p>
 </div>
-
-<h2>Appendix A: Implementation and Reproducibility</h2>
-<p><b>Submitted files.</b> This report is submitted with the source code repository
-(https://github.com/Charan-Kotra/xai-ra), the three-minute demo video (<code>docs/demo.mp4</code>, with its narration in
-<code>docs/VIDEO_SCRIPT.md</code>) and the presentation slides (<code>docs/slides.pptx</code>). The repository's README
-explains its structure and how to run each part:</p>
-<ul>
-<li><code>pipeline/</code>: sentence extraction with line boxes, evidence location and risk scoring (lexical and
-NLI/LLM), and bundling of the app's materials; <code>config.json</code> lists the papers, models and risk weights.</li>
-<li><code>claims/</code>: the hand-written claims for the four papers, each with its label, error type, the correct
-version and the source quotation.</li>
-<li><code>app/</code>: the study app (<code>index.html</code>, <code>app.js</code>, <code>style.css</code>; PDF.js in
-<code>vendor/</code>): three conditions, Latin square, logging, questionnaires and export.</li>
-<li><code>analysis/</code>: <code>klm.py</code> and <code>klm_figure.py</code> (Section 6.1),
-<code>simulate_triage.py</code> (Sections 6.2–6.3), <code>analyze.py</code> and <code>report_results.py</code> (study
-data, once collected).</li>
-<li><code>cluster/</code>: SLURM jobs for the NLI and LLM scorer on a GPU cluster.</li>
-<li><code>study/PROTOCOL.md</code>: the session script and participant numbering.</li>
-</ul>
-
 
 </div>
 </body>
